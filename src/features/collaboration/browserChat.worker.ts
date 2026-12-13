@@ -1,6 +1,6 @@
 import { env, pipeline, TextStreamer, type TextGenerationPipeline } from '@huggingface/transformers';
 import type { ChatDevice, ChatEvent, GenerateRequest } from './chatProtocol';
-import { MODEL, MODEL_REVISION, assistantReply, sanaPrompt } from './sanaKnowledge';
+import { MAX_NEW_TOKENS, MODEL, MODEL_DTYPE, MODEL_REVISION, MODEL_WEIGHTS, assistantReply, browserChatPrompt } from './browserChatKnowledge';
 
 // Use one ORT CPU thread: works on sites without cross-origin isolation.
 env.allowLocalModels = false;
@@ -39,9 +39,9 @@ self.onmessage = async ({ data: { id, turns, forceWasm } }: MessageEvent<Generat
       runtime = await pipeline<'text-generation'>('text-generation', MODEL, {
         revision: MODEL_REVISION,
         device,
-        dtype: 'q4',
+        dtype: MODEL_DTYPE,
         progress_callback: (event) => {
-          if (event.status === 'progress' && event.file.endsWith('/model_q4.onnx') &&
+          if (event.status === 'progress' && event.file === MODEL_WEIGHTS &&
               Number.isFinite(event.progress)) {
             send({ id, type: 'progress', percent: Math.floor(event.progress) });
           }
@@ -50,8 +50,8 @@ self.onmessage = async ({ data: { id, turns, forceWasm } }: MessageEvent<Generat
     }
 
     send({ id, type: 'generating', device });
-    const output = await runtime(sanaPrompt(turns), {
-      max_new_tokens: 220,
+    const output = await runtime(browserChatPrompt(turns), {
+      max_new_tokens: MAX_NEW_TOKENS,
       do_sample: false,
       repetition_penalty: 1.12,
       streamer: new TextStreamer(runtime.tokenizer, {
