@@ -8,7 +8,7 @@ test('uses the same smaller checkpoint for WebGPU and WASM', () => {
   expect(MODEL_DTYPE).toBe('q8');
   expect(MODEL_WEIGHTS).toBe('onnx/model_quantized.onnx');
   expect(MODEL_DOWNLOAD_MB).toBe(137);
-  expect(MAX_NEW_TOKENS).toBeLessThanOrEqual(128);
+  expect(MAX_NEW_TOKENS).toBeLessThanOrEqual(96);
 });
 
 test('takes only the generated assistant turn from a Transformers.js chat result', () => {
@@ -29,7 +29,13 @@ test('bounds the phone prompt and grounds it in the Hugging Face integration', (
   expect(result).toHaveLength(4);
   expect(result[1].content.startsWith('6')).toBe(true);
   expect(result[1].content).toHaveLength(260);
-  expect(result.at(-1)?.content).toContain('User prompts are never sent to Hugging Face');
+  expect(result.at(-1)?.content).toContain('It does not send your question to a server.');
   expect(result.at(-1)?.content).not.toContain('<|');
-  expect(result.at(-1)?.content.split('Question: ').at(-1)).toHaveLength(MAX_QUESTION);
+  expect(result.at(-1)?.content.split('Question: ').at(-1)?.split('\nShort answer:')[0]).toHaveLength(MAX_QUESTION);
+});
+
+test('selects the WebGPU and WASM facts for an engine comparison', () => {
+  const prompt = browserChatPrompt([{ role: 'user', content: 'Compare WebGPU and WASM.' }]);
+  expect(prompt.at(-1)?.content).toContain('WASM) runs inference on the CPU');
+  expect(prompt.at(-1)?.content).not.toContain('weight download to about 137 MB');
 });

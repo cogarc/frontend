@@ -53,7 +53,7 @@ self.onmessage = async ({ data: { id, turns, forceWasm } }: MessageEvent<Generat
     const output = await runtime(browserChatPrompt(turns), {
       max_new_tokens: MAX_NEW_TOKENS,
       do_sample: false,
-      repetition_penalty: 1.12,
+      no_repeat_ngram_size: 3,
       streamer: new TextStreamer(runtime.tokenizer, {
         skip_prompt: true,
         callback_function: (text) => { if (text) send({ id, type: 'chunk', text }); },

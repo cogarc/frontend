@@ -4,7 +4,7 @@ export const MODEL_DTYPE = 'q8';
 export const MODEL_WEIGHTS = 'onnx/model_quantized.onnx';
 export const MODEL_DOWNLOAD_MB = 137;
 export const MAX_QUESTION = 700;
-export const MAX_NEW_TOKENS = 128;
+export const MAX_NEW_TOKENS = 96;
 
 export const browserSources = {
   hub: {
@@ -21,7 +21,7 @@ export const browserTopics = [
   {
     label: 'Hub download vs. inference',
     question: 'Does this chat send my question to Hugging Face, or run the model in my browser?',
-    notes: 'Hugging Face Hub hosts the public model files. This demo downloads the SmolLM2 weights and tokenizer from the Hub. Transformers.js generates the answer in your browser, without a hosted inference API. The model files come over the network; your question stays on the device.',
+    notes: 'Hugging Face Hub hosts the model files. This demo downloads those files, then your browser generates the answer on your device. It does not send your question to a server.',
   },
   {
     label: 'WebGPU vs. WASM',
@@ -38,26 +38,26 @@ export const browserTopics = [
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
 export function browserChatPrompt(turns: ChatTurn[]): { role: 'system' | ChatTurn['role']; content: string }[] {
-  const facts = [
-    'Hugging Face Hub only hosts the model files for this demo. The browser generates answers locally. User prompts are never sent to Hugging Face or a hosted inference endpoint.',
-    'Transformers.js runs the pinned SmolLM2-135M-Instruct checkpoint in a worker. It tries WebGPU (GPU) and falls back to WASM (CPU) with the same q8 model.',
-    'The 8-bit quantized weights are about 137 MB. Lower precision reduces file size but the small model can make mistakes. Nothing is downloaded until the first Send.',
-  ].join('\n');
   const recent = turns.slice(-3).map(({ role, content }, i, all) => ({
     role,
     // Bound the past turn more tightly to keep inference practical on a phone.
     content: content.slice(0, i === all.length - 1 ? MAX_QUESTION : 260).replaceAll('<|', '‹|'),
   }));
   const question = recent.pop()?.content ?? '';
+  // Give the small model the nearest matching fact instead of mixing three topics.
+  const aboutEngine = /webgpu|webassembly|wasm|\bcpu\b|\bgpu\b/i.test(question);
+  const aboutSize = /quantiz|\bq8\b|\b8.bit\b|weight size|137\s*mb|135\s*million|tiny model/i.test(question);
+  const matches = [aboutEngine && browserTopics[1].notes, aboutSize && browserTopics[2].notes].filter(Boolean);
+  const facts = matches.length ? matches.join(' ') : browserTopics[0].notes;
   return [
     {
       role: 'system',
-      content: 'Explain browser AI for beginners using the Hugging Face integration. Use the supplied facts, never invent capabilities, and answer directly in plain English.',
+      content: 'Explain how this browser demo works. Use the facts in the question. Answer in one or two short sentences. Do not add details you are not given.',
     },
     ...recent,
     {
       role: 'user',
-      content: `Verified facts about this demo:\n${facts}\n\nUsing these facts, give a short answer.\nQuestion: ${question}`,
+      content: `Fact: ${facts}\nQuestion: ${question}\nShort answer:`,
     },
   ];
 }
