@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test';
+import type { GenerateRequest } from '../../src/features/collaboration/chatProtocol';
+
+test('Collaboration is reachable on mobile and loads no model until asked', async ({ page }) => {
+  const external = new Set<string>();
+  page.on('request', (request) => {
+    const host = new URL(request.url()).hostname;
+    if (host === 'huggingface.co' || host === 'cdn.jsdelivr.net') external.add(host);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Decline performance tracking' }).click();
+  await page.getByRole('button', { name: 'open drawer' }).click();
+  await page.getByRole('button', { name: 'Collaboration', exact: true }).click();
+  await expect(page).toHaveURL(/\/collaboration$/);
+  await expect(page.getByRole('heading', { name: 'Sana integration tutor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Compare integration types' }).click();
+  await expect(page.getByRole('textbox', { name: 'Ask about Sana integrations' })).toHaveValue(/difference between private/);
+  await page.getByRole('button', { name: 'Sana integration reference' }).click();
+  await expect(page.getByRole('link', { name: 'Sana: MCP integration guide' })).toBeVisible();
+  expect(external.size).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+// Exercise the chat UI and message contract without downloading the 390 MB checkpoint.
+test('chat shows errors, retries once, preserves sessions, and keeps answer text inert', async ({ page }) => {
+  await page.addInitScript(() => {
+    let attempts = 0;
+    class TestWorker {
+      onmessage?: (event: { data: unknown }) => void;
+      terminate() {}
+      postMessage({ id, turns }: GenerateRequest) {
+        attempts++;
+        setTimeout(() => {
+          if (attempts === 1) {
+            this.onmessage?.({ data: { id, type: 'error' } });
+            return;
+          }
+          this.onmessage?.({ data: { id, type: 'generating', device: 'wasm' } });
+          this.onmessage?.({ data: {
+            id, type: 'answer', text: `Answer to ${turns.at(-1)?.content}: <strong>sample</strong>`,
+          } });
+        }, 0);
+      }
+    }
+    window.Worker = TestWorker as unknown as typeof Worker;
+  });
+  await page.goto('/collaboration');
+  await page.getByRole('button', { name: 'Decline performance tracking' }).click();
+  const box = page.getByRole('textbox', { name: 'Ask about Sana integrations' });
+  await box.fill('How does MCP work?');
+  await box.press('Enter');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('The local model could not answer');
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  const chat = page.getByRole('log');
+  await expect(chat.getByText('How does MCP work?', { exact: true })).toHaveCount(1);
+  await expect(chat.getByText('Answer to How does MCP work?: <strong>sample</strong>')).toBeVisible();
+  await expect(chat.locator('strong')).toHaveCount(0);
+  await expect(page.getByText('WASM (CPU)', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Helpful answer', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Helpful answer', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'New session' }).click();
+  await expect(chat).toHaveText('');
+  await page.getByRole('button', { name: 'Session 1 (2)' }).click();
+  await expect(chat.getByText('How does MCP work?', { exact: true })).toBeVisible();
+});
+
+test('a failed WebGPU generation retries the same prompt in a fresh WASM worker', async ({ page }) => {
+  await page.addInitScript(() => {
+    let generation = 0;
+    class TestWorker {
+      readonly workerNumber = ++generation;
+      onmessage?: (event: { data: unknown }) => void;
+      terminate() {}
+      postMessage({ id, turns, forceWasm }: GenerateRequest) {
+        setTimeout(() => {
+          if (!forceWasm) {
+            this.onmessage?.({ data: { id, type: 'generating', device: 'webgpu' } });
+            this.onmessage?.({ data: { id, type: 'error', device: 'webgpu' } });
+          } else {
+            this.onmessage?.({ data: { id, type: 'generating', device: 'wasm' } });
+            this.onmessage?.({ data: {
+              id, type: 'answer', text: `Worker ${this.workerNumber}: ${turns.at(-1)?.content}`,
+            } });
+          }
+        }, 0);
+      }
+    }
+    window.Worker = TestWorker as unknown as typeof Worker;
+  });
+  await page.goto('/collaboration');
+  await page.getByRole('button', { name: 'Decline performance tracking' }).click();
+  const question = 'How does a shared connector decide who gets access?';
+  await page.getByRole('textbox', { name: 'Ask about Sana integrations' }).fill(question);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const chat = page.getByRole('log');
+  await expect(chat.getByText(`Worker 2: ${question}`, { exact: true })).toBeVisible();
+  await expect(chat.getByText(question, { exact: true })).toHaveCount(1);
+  await expect(page.getByText('WASM (CPU)', { exact: true })).toBeVisible();
+});
