@@ -19,11 +19,11 @@ import {
   mockMultimodalResponses,
   generateMockTextResponse,
   generateMockImageResponse,
-  generateMockAudioResponse,
 } from '@/lib/mockData/mockMultimodalData';
 import ImageIcon from '@mui/icons-material/Image';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
 import AudioFileIcon from '@mui/icons-material/AudioFile';
+import MusicGeneration from './MusicGeneration';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -50,16 +50,9 @@ export default function MultimodalDemo() {
   };
 
   const handleGenerate = () => {
-    if (!input.trim()) return;
+    if (!input.trim() || tabValue === 2) return;
 
-    let newResponse: MultimodalResponse;
-    if (tabValue === 0) {
-      newResponse = generateMockTextResponse(input);
-    } else if (tabValue === 1) {
-      newResponse = generateMockImageResponse(input);
-    } else {
-      newResponse = generateMockAudioResponse(input);
-    }
+    const newResponse = tabValue === 0 ? generateMockTextResponse(input) : generateMockImageResponse(input);
 
     setResponses([newResponse, ...responses]);
     setInput('');
@@ -116,62 +109,44 @@ export default function MultimodalDemo() {
         </TabPanel>
 
         <TabPanel value={tabValue} index={2}>
-          <Box>
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              label="Enter text for audio generation"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g., Hello, this is a test of text-to-speech..."
-              sx={{ mb: 2 }}
-            />
-            <Button variant="contained" onClick={handleGenerate} disabled={!input.trim()}>
-              Generate Audio
-            </Button>
-          </Box>
+          <MusicGeneration />
         </TabPanel>
       </Paper>
 
-      <Typography variant="h6" gutterBottom>
-        Recent Responses
-      </Typography>
-      <Grid container spacing={2}>
-        {responses.map((response) => (
-          <Grid size={{ xs: 12, md: 6 }} key={response.id}>
-            <Card>
-              <CardContent>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                  <Chip label={response.type} color="primary" size="small" />
-                  <Typography variant="caption" color="text.secondary">
-                    {new Date(response.timestamp).toLocaleString()}
-                  </Typography>
-                </Box>
-                {response.type === 'text' && (
-                  <Typography variant="body1">{response.output}</Typography>
-                )}
-                {response.type === 'image' && (
-                  <Box
-                    component="img"
-                    src={response.output}
-                    alt="Generated"
-                    sx={{ width: '100%', borderRadius: 1 }}
-                  />
-                )}
-                {response.type === 'audio' && (
-                  <Box>
-                    <audio controls style={{ width: '100%' }}>
-                      <source src={response.output} type="audio/mpeg" />
-                      Your browser does not support the audio element.
-                    </audio>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
+      {tabValue !== 2 && (
+        <>
+          <Typography variant="h6" gutterBottom>
+            Recent Responses
+          </Typography>
+          <Grid container spacing={2}>
+            {responses.map((response) => (
+              <Grid size={{ xs: 12, md: 6 }} key={response.id}>
+                <Card>
+                  <CardContent>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                      <Chip label={response.type} color="primary" size="small" />
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(response.timestamp).toLocaleString()}
+                      </Typography>
+                    </Box>
+                    {response.type === 'text' && (
+                      <Typography variant="body1">{response.output}</Typography>
+                    )}
+                    {response.type === 'image' && (
+                      <Box
+                        component="img"
+                        src={response.output}
+                        alt="Generated"
+                        sx={{ width: '100%', borderRadius: 1 }}
+                      />
+                    )}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
           </Grid>
-        ))}
-      </Grid>
+        </>
+      )}
     </Box>
   );
 }

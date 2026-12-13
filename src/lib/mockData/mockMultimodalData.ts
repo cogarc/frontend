@@ -13,12 +13,6 @@ export const mockMultimodalResponses: MultimodalResponse[] = [
     output: 'https://via.placeholder.com/512x512?text=Generated+Image',
     timestamp: new Date(Date.now() - 3600000).toISOString(),
   },
-  {
-    id: '3',
-    type: 'audio',
-    output: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-  },
 ];
 
 export const generateMockTextResponse = (input: string): MultimodalResponse => ({
@@ -32,12 +26,5 @@ export const generateMockImageResponse = (prompt: string): MultimodalResponse =>
   id: Date.now().toString(),
   type: 'image',
   output: `https://via.placeholder.com/512x512?text=${encodeURIComponent(prompt)}`,
-  timestamp: new Date().toISOString(),
-});
-
-export const generateMockAudioResponse = (text: string): MultimodalResponse => ({
-  id: Date.now().toString(),
-  type: 'audio',
-  output: `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${Math.floor(Math.random() * 10) + 1}.mp3`,
   timestamp: new Date().toISOString(),
 });
