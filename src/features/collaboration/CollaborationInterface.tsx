@@ -11,10 +11,10 @@ import SendIcon from '@mui/icons-material/Send';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import type { ChatDevice, ChatEvent, GenerateRequest } from './chatProtocol';
-import { MAX_QUESTION, MODEL, MODEL_DOWNLOAD_MB, browserSources, browserTopics, type ChatTurn } from './browserChatKnowledge';
+import { MAX_QUESTION, MODEL, MODEL_DOWNLOAD_MB, MODEL_EXAMPLE, browserChatReference, browserSources, browserTopics, type ChatTurn } from './browserChatKnowledge';
 
 type Feedback = 'positive' | 'negative';
-type Message = ChatTurn & { feedback?: Feedback };
+type Message = ChatTurn & { feedback?: Feedback; source?: 'reference' };
 type Session = { id: number; messages: Message[] };
 type Status =
   | { phase: 'idle'; device?: ChatDevice }
@@ -86,6 +86,13 @@ export default function CollaborationInterface() {
     if (!retry) {
       append(activeId, { role: 'user', content: question });
       setInput('');
+    }
+
+    const reference = browserChatReference(question);
+    if (reference) {
+      append(activeId, { role: 'assistant', content: reference, source: 'reference' });
+      setStatus((current) => current.phase === 'idle' ? current : { phase: 'idle' });
+      return;
     }
 
     const id = ++nextRequest.current;
@@ -217,24 +224,26 @@ export default function CollaborationInterface() {
                   <Chip size="small" label={status.phase === 'idle' && status.device ? deviceLabel[status.device] : 'On-device chat'} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  First Send downloads about {MODEL_DOWNLOAD_MB} MB of model weights. SmolLM2-135M runs here in your
+                  Your first model reply downloads about {MODEL_DOWNLOAD_MB} MB of weights. SmolLM2-135M runs here in your
                   browser with WebGPU or a WASM CPU fallback. Your questions stay on your device. On mobile data,
-                  you can read the reference below without downloading the model.
+                  you can ask a reference question or read the guide below without downloading the model.
                 </Typography>
               </Box>
-              {active.messages.length === 0 && (
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                   {browserTopics.map(({ label, question }) => (
                     <Button key={label} size="small" variant="outlined" disabled={busy}
                       onClick={() => setInput(question)}>
                       {label}
                     </Button>
                   ))}
-                </Stack>
-              )}
+                <Button size="small" variant="outlined" color="secondary" disabled={busy}
+                  onClick={() => setInput(MODEL_EXAMPLE)}>
+                  Try the local model
+                </Button>
+              </Stack>
               <Stack role="log" aria-label="Chat messages" ref={transcript} spacing={1.5}
                 sx={{ maxHeight: '55vh', overflow: 'auto', pr: 0.5 }}>
-                {active.messages.map(({ role, content, feedback }, index) => (
+                {active.messages.map(({ role, content, feedback, source }, index) => (
                   <Box key={index} sx={{
                     bgcolor: role === 'user' ? 'primary.main' : 'action.hover',
                     color: role === 'user' ? 'primary.contrastText' : 'text.primary',
@@ -242,7 +251,7 @@ export default function CollaborationInterface() {
                     overflowWrap: 'anywhere', maxWidth: '95%', borderRadius: 2, px: 2, py: 1.5,
                   }}>
                     <Typography variant="caption" component="div" fontWeight={700}>
-                      {role === 'user' ? 'You' : 'SmolLM2-135M · generated locally'}
+                      {role === 'user' ? 'You' : source === 'reference' ? 'CogArc reference · no model download' : 'SmolLM2-135M · generated locally'}
                     </Typography>
                     <Typography sx={{ whiteSpace: 'pre-wrap' }}>{content}</Typography>
                     {role === 'assistant' && (

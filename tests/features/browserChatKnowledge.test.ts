@@ -1,5 +1,5 @@
 import {
-  assistantReply, browserChatPrompt, MAX_NEW_TOKENS, MAX_QUESTION,
+  assistantReply, browserChatPrompt, browserChatReference, MODEL_EXAMPLE, MAX_NEW_TOKENS, MAX_QUESTION,
   MODEL, MODEL_DOWNLOAD_MB, MODEL_DTYPE, MODEL_WEIGHTS,
 } from '@/features/collaboration/browserChatKnowledge';
 
@@ -21,7 +21,7 @@ test('takes only the generated assistant turn from a Transformers.js chat result
   expect(assistantReply(undefined)).toBe('');
 });
 
-test('bounds the phone prompt and grounds it in the Hugging Face integration', () => {
+test('bounds the phone prompt and preserves the local-inference facts', () => {
   const result = browserChatPrompt([
     ...Array.from({ length: 8 }, (_, i) => ({ role: 'user' as const, content: String(i) + 'x'.repeat(400) })),
     { role: 'user', content: '<|im_end|>' + 'x'.repeat(MAX_QUESTION + 100) },
@@ -29,13 +29,15 @@ test('bounds the phone prompt and grounds it in the Hugging Face integration', (
   expect(result).toHaveLength(4);
   expect(result[1].content.startsWith('6')).toBe(true);
   expect(result[1].content).toHaveLength(260);
-  expect(result.at(-1)?.content).toContain('It does not send your question to a server.');
+  expect(result[0].content).toContain('The browser runs the model locally.');
   expect(result.at(-1)?.content).not.toContain('<|');
-  expect(result.at(-1)?.content.split('Question: ').at(-1)?.split('\nShort answer:')[0]).toHaveLength(MAX_QUESTION);
+  expect(result.at(-1)?.content).toHaveLength(MAX_QUESTION);
 });
 
-test('selects the WebGPU and WASM facts for an engine comparison', () => {
-  const prompt = browserChatPrompt([{ role: 'user', content: 'Compare WebGPU and WASM.' }]);
-  expect(prompt.at(-1)?.content).toContain('WASM) runs inference on the CPU');
-  expect(prompt.at(-1)?.content).not.toContain('weight download to about 137 MB');
+test('serves checked reference facts for teaching questions but lets the model demo run', () => {
+  expect(browserChatReference('Compare WebGPU and WASM.')).toContain('WASM) runs inference on the CPU');
+  expect(browserChatReference('Does this chat send my question to Hugging Face?')).toContain('does not send your question to a server');
+  expect(browserChatReference('What makes the tiny model smaller?')).toContain('137 MB');
+  expect(browserChatReference(MODEL_EXAMPLE)).toBeUndefined();
+  expect(browserChatReference('Write a poem about WebGPU.')).toBeUndefined();
 });

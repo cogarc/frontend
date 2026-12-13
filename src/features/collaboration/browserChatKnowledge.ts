@@ -5,6 +5,7 @@ export const MODEL_WEIGHTS = 'onnx/model_quantized.onnx';
 export const MODEL_DOWNLOAD_MB = 137;
 export const MAX_QUESTION = 700;
 export const MAX_NEW_TOKENS = 96;
+export const MODEL_EXAMPLE = 'Write a two-line poem about a phone humming on a rainy night.';
 
 export const browserSources = {
   hub: {
@@ -37,28 +38,32 @@ export const browserTopics = [
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
+// Teaching examples use reviewed notes rather than asking a tiny model to
+// invent factual explanations. Other prompts still exercise the local model.
+export function browserChatReference(question: string): string | undefined {
+  const q = question.trim();
+  const starter = browserTopics.find((topic) => topic.question.toLowerCase() === q.toLowerCase());
+  if (starter) return starter.notes;
+  if (!/^(what|where|how|why|when|which|does|do|can|is|are|explain|compare)\b/i.test(q)) return undefined;
+  const notes = [
+    /hugging\s*face|\bhub\b|transformers\.js|inference (api|server)|send.{0,20}(question|prompt)|where.{0,30}(run|generat)|question.{0,24}(server|browser)/i.test(q) && browserTopics[0].notes,
+    /webgpu|webassembly|\bwasm\b/i.test(q) && browserTopics[1].notes,
+    /quantiz|\bq8\b|\b8.bit\b|model size|137\s*mb|135\s*million|tiny model|first.{0,20}download/i.test(q) && browserTopics[2].notes,
+  ].filter(Boolean);
+  return notes.length ? notes.join('\n\n') : undefined;
+}
+
 export function browserChatPrompt(turns: ChatTurn[]): { role: 'system' | ChatTurn['role']; content: string }[] {
-  const recent = turns.slice(-3).map(({ role, content }, i, all) => ({
-    role,
-    // Bound the past turn more tightly to keep inference practical on a phone.
-    content: content.slice(0, i === all.length - 1 ? MAX_QUESTION : 260).replaceAll('<|', '‹|'),
-  }));
-  const question = recent.pop()?.content ?? '';
-  // Give the small model the nearest matching fact instead of mixing three topics.
-  const aboutEngine = /webgpu|webassembly|wasm|\bcpu\b|\bgpu\b/i.test(question);
-  const aboutSize = /quantiz|\bq8\b|\b8.bit\b|weight size|137\s*mb|135\s*million|tiny model/i.test(question);
-  const matches = [aboutEngine && browserTopics[1].notes, aboutSize && browserTopics[2].notes].filter(Boolean);
-  const facts = matches.length ? matches.join(' ') : browserTopics[0].notes;
   return [
     {
       role: 'system',
-      content: 'Explain how this browser demo works. Use the facts in the question. Answer in one or two short sentences. Do not add details you are not given.',
+      content: 'You are a tiny chat model running in the CogArc browser demo. Give short, plain-English replies. The browser runs the model locally. Hugging Face only hosts the model files for this demo.',
     },
-    ...recent,
-    {
-      role: 'user',
-      content: `Fact: ${facts}\nQuestion: ${question}\nShort answer:`,
-    },
+    ...turns.slice(-3).map(({ role, content }, i, all) => ({
+      role,
+      // Bound the past turn more tightly to keep inference practical on a phone.
+      content: content.slice(0, i === all.length - 1 ? MAX_QUESTION : 260).replaceAll('<|', '‹|'),
+    })),
   ];
 }
 
