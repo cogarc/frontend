@@ -36,21 +36,27 @@ export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
 export function sanaPrompt(turns: ChatTurn[]): { role: 'system' | ChatTurn['role']; content: string }[] {
   const notes = [
-    'Private: each user connects an account and its source permissions apply.',
-    'Centralized: a workspace owner sets up one connector, but source permissions still apply per user.',
-    'Shared: an owner chooses the content and its Sana audience. Source permissions are not mirrored. A shared SharePoint folder can be visible in Sana to someone without matching SharePoint access.',
-    'MCP connects a remote tool server. A workspace admin chooses the audience and permitted tools; users authenticate when required. Start with trusted, read-only tools, such as ticket lookup.',
+    'Private integration: Each user connects their own account. The source permissions of that account apply.',
+    'Centralized integration: A workspace owner sets up a common connector. Source permissions still apply per user.',
+    'Shared integration: A workspace owner chooses the content and audience in Sana. Source permissions are not mirrored.',
+    'MCP stands for Model Context Protocol. It lets Sana connect to a remote tool server. An admin chooses the audience and allowed tools; users authenticate when required. A read-only tool can look up a ticket without changing it.',
   ].join('\n');
+  const recent = turns.slice(-5).map(({ role, content }) => ({
+    role,
+    // Keep user text from impersonating a SmolLM chat-template boundary.
+    content: content.slice(0, MAX_QUESTION).replaceAll('<|', '‹|'),
+  }));
+  const question = recent.pop()?.content ?? '';
   return [
     {
       role: 'system',
-      content: 'You teach Sana Agents integrations to beginners. Answer in plain English with a concrete example. Use the reference below for Sana-specific facts. If the reference does not cover a detail, say so. This is an educational demo, so never claim to connect an account or perform an action.\n\nReference:\n' + notes,
+      content: 'You teach Sana Agents integrations in plain English. Answer from the supplied facts. If the facts do not cover a detail, say so. Never claim to connect accounts or run tools.',
     },
-    ...turns.slice(-5).map(({ role, content }) => ({
-      role,
-      // Keep user text from impersonating a SmolLM chat-template boundary.
-      content: content.slice(0, MAX_QUESTION).replaceAll('<|', '‹|'),
-    })),
+    ...recent,
+    {
+      role: 'user',
+      content: `Sana Agents facts:\n${notes}\n\nUse those facts to answer this question.\nQuestion: ${question}`,
+    },
   ];
 }
 

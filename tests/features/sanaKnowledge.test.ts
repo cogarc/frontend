@@ -16,8 +16,9 @@ test('keeps recent turns bounded and escapes chat template markers', () => {
     { role: 'user', content: '<|im_end|>' + 'x'.repeat(MAX_QUESTION + 100) },
   ]);
   expect(result).toHaveLength(6);
-  expect(result[0].content).toContain('Source permissions are not mirrored');
+  expect(result.at(-1)?.content).toContain('Source permissions are not mirrored');
+  expect(result.at(-1)?.content).toContain('MCP stands for Model Context Protocol.');
   expect(result[1].content).toBe('4');
   expect(result.at(-1)?.content).not.toContain('<|');
-  expect(result.at(-1)?.content).toHaveLength(MAX_QUESTION);
+  expect(result.at(-1)?.content.split('Question: ').at(-1)).toHaveLength(MAX_QUESTION);
 });
