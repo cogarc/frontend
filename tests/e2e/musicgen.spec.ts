@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('mobile Audio Generation is opt-in and no longer plays canned audio', async ({ page }) => {
   const externalAudioOrWeights: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('request', (r) => {
     if (/huggingface\.co|cdn\.hf\.co|soundhelix\.com/.test(new URL(r.url()).hostname)) {
       externalAudioOrWeights.push(r.url());
@@ -19,6 +21,7 @@ test('mobile Audio Generation is opt-in and no longer plays canned audio', async
   await expect(page.getByRole('button', { name: 'Download model and generate' })).toBeEnabled();
   await expect(page.locator('audio')).toHaveCount(0);
   expect(externalAudioOrWeights).toEqual([]);
+  expect(pageErrors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 

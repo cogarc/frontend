@@ -126,7 +126,9 @@ export default function MultimodalDemo() {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                       <Chip label={response.type} color="primary" size="small" />
                       <Typography variant="caption" color="text.secondary">
-                        {new Date(response.timestamp).toLocaleString()}
+                        {mockMultimodalResponses.some(({ id }) => id === response.id)
+                        ? 'Example'
+                        : new Date(response.timestamp).toLocaleString()}
                       </Typography>
                     </Box>
                     {response.type === 'text' && (
