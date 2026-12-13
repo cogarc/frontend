@@ -24,6 +24,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import SearchIcon from '@mui/icons-material/Search';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import HandshakeIcon from '@mui/icons-material/Handshake';
+import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 
 const drawerWidth = 240;
@@ -103,9 +104,20 @@ export default function AppBar() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600 }}>
-            CogArc - Cognitive Architecture Showcase
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexGrow: 1, minWidth: 0 }}>
+            <Image
+              src="/brand/cogarc-logo.png"
+              alt=""
+              width={192}
+              height={208}
+              unoptimized
+              loading="eager"
+              style={{ display: 'block', width: 32, height: 'auto', borderRadius: 6, flexShrink: 0 }}
+            />
+            <Typography variant="h6" noWrap component="div" sx={{ minWidth: 0, fontWeight: 600 }}>
+              CogArc - Cognitive Architecture Showcase
+            </Typography>
+          </Box>
         </Toolbar>
       </MuiAppBar>
       <Box
