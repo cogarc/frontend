@@ -30,21 +30,21 @@ export const mockWorkflows: AgentWorkflow[] = [
     name: 'Research and Analysis Workflow',
     agents: [mockAgents[0], mockAgents[2]],
     status: 'completed',
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    createdAt: '2026-02-01T12:00:00.000Z',
   },
   {
     id: 'workflow-2',
     name: 'Code Development Workflow',
     agents: [mockAgents[1]],
     status: 'running',
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    createdAt: '2026-02-02T11:00:00.000Z',
   },
   {
     id: 'workflow-3',
     name: 'Multi-Agent Collaboration',
     agents: mockAgents,
     status: 'pending',
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-02-02T12:00:00.000Z',
   },
 ];
 

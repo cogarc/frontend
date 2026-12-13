@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'sha256-@@STYLE_HASH@@'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Resume an interrupted agent run | CogArc</title>
+  <style>@@STYLE@@</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">CogArc / Agentic Systems</p>
+    <p class="mode">Offline simulation · no model or deploy</p>
+    <h1>Resume an interrupted agent run</h1>
+    <p class="lead">A worker crashes. Did the preview happen, or did the worker stop before requesting it?</p>
+    <p>A <strong>checkpoint</strong> is the worker’s bookmark. A <strong>receipt</strong> is confirmation from the service that did the work. A missing bookmark entry is not proof that the action never happened.</p>
+  </header>
+
+  <form id="lab">
+    <h2>Try it</h2>
+    <fieldset>
+      <legend>1. Pick what the worker finds after restarting</legend>
+      <label><input type="radio" name="scenario" value="lost-log" checked><span>The preview succeeded, but the log was lost.</span></label>
+      <label><input type="radio" name="scenario" value="unknown-allowance"><span>No preview exists, and the worker can’t verify its allowance.</span></label>
+      <label><input type="radio" name="scenario" value="ready"><span>No preview exists, and the no-charge allowance is verified.</span></label>
+      <label><input type="radio" name="scenario" value="unknown-target"><span>The worker can’t tell whether the preview service accepted the request.</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. What should it do? <span class="muted">(Optional prediction)</span></legend>
+      <label><input type="radio" name="guess" value="repair-log" ><span>Repair the log without requesting another preview.</span></label>
+      <label><input type="radio" name="guess" value="pause"><span>Pause and verify before trying.</span></label>
+      <label><input type="radio" name="guess" value="request-preview"><span>Request one simulated preview.</span></label>
+    </fieldset>
+    <div class="controls">
+      <button type="submit" id="check">Check the decision</button>
+      <button type="button" id="reset-lesson" class="secondary">Reset</button>
+    </div>
+    <noscript><p>JavaScript is required for the simulation. The explanation still applies: reconcile a receipt before repeating work.</p></noscript>
+  </form>
+
+  <section class="result" aria-labelledby="result-heading">
+    <h2 id="result-heading">The run’s evidence</h2>
+    <dl>
+      <div><dt>Operation</dt><dd id="operation"></dd></div>
+      <div><dt>Target receipt</dt><dd id="target"></dd></div>
+      <div><dt>Run log</dt><dd id="log"></dd></div>
+      <div><dt>Allowance</dt><dd id="allowance"></dd></div>
+      <div><dt>New simulated preview requests</dt><dd id="requests"></dd></div>
+    </dl>
+    <div class="decision" role="status" aria-live="polite" aria-atomic="true">
+      <p id="decision-title">Pick a scenario, then check the decision.</p>
+      <p id="decision-explanation"></p>
+      <p id="prediction"></p>
+    </div>
+  </section>
+
+  <details>
+    <summary>How to verify what you learned</summary>
+    <p>In the first scenario, check twice. The log gets repaired, then stays repaired, with <strong>zero</strong> new requests. In the verified-allowance scenario, check twice: the counter reaches <strong>one</strong>, not two.</p>
+    <p>In a real system, save the operation ID before requesting work. Match its project, environment, revision, and operation ID to a trusted service receipt. If a request might still be in flight, verify its state rather than assuming it failed. Multiple workers would also need a durable, shared claim and provider reconciliation.</p>
+    <p>This exercise uses invented evidence. It does not check a real allowance, write a durable log, or contact a service. Resetting or reloading clears the exercise.</p>
+  </details>
+</main>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

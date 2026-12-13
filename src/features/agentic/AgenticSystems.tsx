@@ -131,7 +131,7 @@ export default function AgenticSystems() {
                   Agents: {workflow.agents.length}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Created: {new Date(workflow.createdAt).toLocaleString()}
+                  Created: <time dateTime={workflow.createdAt}>{workflow.createdAt.slice(0, 16).replace('T', ' ')} UTC</time>
                 </Typography>
                 <Box sx={{ mt: 2 }}>
                   <Button
