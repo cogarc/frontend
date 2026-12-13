@@ -11,10 +11,10 @@ import SendIcon from '@mui/icons-material/Send';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import type { ChatDevice, ChatEvent, GenerateRequest } from './chatProtocol';
-import { MAX_QUESTION, MODEL, MODEL_DOWNLOAD_MB, sanaSources, sanaTopics, type ChatTurn } from './sanaKnowledge';
+import { MAX_QUESTION, MODEL, MODEL_DOWNLOAD_MB, MODEL_EXAMPLE, browserChatReference, browserSources, browserTopics, type ChatTurn } from './browserChatKnowledge';
 
 type Feedback = 'positive' | 'negative';
-type Message = ChatTurn & { feedback?: Feedback };
+type Message = ChatTurn & { feedback?: Feedback; source?: 'reference' };
 type Session = { id: number; messages: Message[] };
 type Status =
   | { phase: 'idle'; device?: ChatDevice }
@@ -82,10 +82,17 @@ export default function CollaborationInterface() {
         for (const { role, content } of active.messages.slice(i - 1, i + 1)) history.push({ role, content });
       }
     }
-    const turns: ChatTurn[] = [...history.slice(-4), { role: 'user', content: question }];
+    const turns: ChatTurn[] = [...history.slice(-2), { role: 'user', content: question }];
     if (!retry) {
       append(activeId, { role: 'user', content: question });
       setInput('');
+    }
+
+    const reference = browserChatReference(question);
+    if (reference) {
+      append(activeId, { role: 'assistant', content: reference, source: 'reference' });
+      setStatus((current) => current.phase === 'idle' ? current : { phase: 'idle' });
+      return;
     }
 
     const id = ++nextRequest.current;
@@ -190,7 +197,7 @@ export default function CollaborationInterface() {
     <Box>
       <Typography variant="h4" component="h1" gutterBottom>Human-AI Collaboration</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-        Ask about Sana Agents integrations: how connectors work, who can see connected data, and when to use MCP.
+        See how a Hugging Face model runs on your device. Try asking about model downloads, WebGPU, or quantization.
       </Typography>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 3 }} sx={{ minWidth: 0 }}>
@@ -213,28 +220,30 @@ export default function CollaborationInterface() {
             <Stack spacing={2}>
               <Box>
                 <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography component="h2" variant="h6">Sana integration tutor</Typography>
+                  <Typography component="h2" variant="h6">Hugging Face browser chat</Typography>
                   <Chip size="small" label={status.phase === 'idle' && status.device ? deviceLabel[status.device] : 'On-device chat'} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  First question downloads about {MODEL_DOWNLOAD_MB} MB from Hugging Face. SmolLM2 runs in this browser,
-                  using WebGPU when available or WASM on the CPU. Your chat isn’t sent to a server or saved by this page.
-                  This demo does not connect to Sana or access your accounts.
+                  Your first model reply downloads about {MODEL_DOWNLOAD_MB} MB of weights. SmolLM2-135M runs here in your
+                  browser with WebGPU or a WASM CPU fallback. Your questions stay on your device. On mobile data,
+                  you can ask a reference question or read the guide below without downloading the model.
                 </Typography>
               </Box>
-              {active.messages.length === 0 && (
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                  {sanaTopics.map(({ label, question }) => (
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                  {browserTopics.map(({ label, question }) => (
                     <Button key={label} size="small" variant="outlined" disabled={busy}
                       onClick={() => setInput(question)}>
                       {label}
                     </Button>
                   ))}
-                </Stack>
-              )}
+                <Button size="small" variant="outlined" color="secondary" disabled={busy}
+                  onClick={() => setInput(MODEL_EXAMPLE)}>
+                  Try the local model
+                </Button>
+              </Stack>
               <Stack role="log" aria-label="Chat messages" ref={transcript} spacing={1.5}
                 sx={{ maxHeight: '55vh', overflow: 'auto', pr: 0.5 }}>
-                {active.messages.map(({ role, content, feedback }, index) => (
+                {active.messages.map(({ role, content, feedback, source }, index) => (
                   <Box key={index} sx={{
                     bgcolor: role === 'user' ? 'primary.main' : 'action.hover',
                     color: role === 'user' ? 'primary.contrastText' : 'text.primary',
@@ -242,7 +251,7 @@ export default function CollaborationInterface() {
                     overflowWrap: 'anywhere', maxWidth: '95%', borderRadius: 2, px: 2, py: 1.5,
                   }}>
                     <Typography variant="caption" component="div" fontWeight={700}>
-                      {role === 'user' ? 'You' : 'SmolLM2 · generated locally'}
+                      {role === 'user' ? 'You' : source === 'reference' ? 'CogArc reference · no model download' : 'SmolLM2-135M · generated locally'}
                     </Typography>
                     <Typography sx={{ whiteSpace: 'pre-wrap' }}>{content}</Typography>
                     {role === 'assistant' && (
@@ -278,7 +287,7 @@ export default function CollaborationInterface() {
               )}
               <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={1}
                 onSubmit={(event) => { event.preventDefault(); start(input.trim()); }}>
-                <TextField label="Ask about Sana integrations" fullWidth multiline maxRows={4} size="small"
+                <TextField label="Ask about on-device AI" fullWidth multiline maxRows={4} size="small"
                   value={input} onChange={(event) => setInput(event.target.value)}
                   slotProps={{ htmlInput: { maxLength: MAX_QUESTION } }}
                   onKeyDown={(event) => {
@@ -296,24 +305,24 @@ export default function CollaborationInterface() {
                 )}
               </Stack>
               <Typography variant="caption" color="text.secondary">
-                Answers from this small model can be wrong. Check the reference for access and permissions.
+                Answers from this small model can be wrong. Use the reference to check how the demo works.
               </Typography>
             </Stack>
           </Paper>
           <Accordion disableGutters sx={{ mt: 2 }} variant="outlined">
-            <AccordionSummary expandIcon={<ExpandMoreIcon />} id="sana-reference" aria-controls="sana-reference-details">
-              Sana integration reference
+            <AccordionSummary expandIcon={<ExpandMoreIcon />} id="browser-ai-reference" aria-controls="browser-ai-reference-details">
+              Hugging Face integration reference
             </AccordionSummary>
             <AccordionDetails>
               <Stack spacing={1.5}>
-                {sanaTopics.map(({ label, notes }) => (
+                {browserTopics.map(({ label, notes }) => (
                   <Box key={label}>
                     <Typography variant="subtitle2" component="h3">{label}</Typography>
                     <Typography variant="body2">{notes}</Typography>
                   </Box>
                 ))}
                 <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                  {Object.values(sanaSources).map(({ label, url }) => <Link key={url} href={url}>{label}</Link>)}
+                  {Object.values(browserSources).map(({ label, url }) => <Link key={url} href={url}>{label}</Link>)}
                   <Link href={`https://huggingface.co/${MODEL}`}>SmolLM2 model card</Link>
                 </Stack>
               </Stack>

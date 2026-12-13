@@ -13,16 +13,23 @@ test('Collaboration is reachable on mobile and loads no model until asked', asyn
   await page.getByRole('button', { name: 'open drawer' }).click();
   await page.getByRole('button', { name: 'Collaboration', exact: true }).click();
   await expect(page).toHaveURL(/\/collaboration$/);
-  await expect(page.getByRole('heading', { name: 'Sana integration tutor' })).toBeVisible();
-  await page.getByRole('button', { name: 'Compare integration types' }).click();
-  await expect(page.getByRole('textbox', { name: 'Ask about Sana integrations' })).toHaveValue(/difference between private/);
-  await page.getByRole('button', { name: 'Sana integration reference' }).click();
-  await expect(page.getByRole('link', { name: 'Sana: MCP integration guide' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hugging Face browser chat' })).toBeVisible();
+  await expect(page.getByText(/137 MB of weights/)).toBeVisible();
+  await expect(page.getByText(/\bSana\b/i)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hub download vs. inference' }).click();
+  await expect(page.getByRole('textbox', { name: 'Ask about on-device AI' })).toHaveValue(/send my question to Hugging Face/);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('log')).toContainText('CogArc reference · no model download');
+  await expect(page.getByRole('log')).toContainText('It does not send your question to a server.');
+  await page.getByRole('button', { name: 'Try the local model' }).click();
+  await expect(page.getByRole('textbox', { name: 'Ask about on-device AI' })).toHaveValue(/Write a two-line poem/);
+  await page.getByRole('button', { name: 'Hugging Face integration reference' }).click();
+  await expect(page.getByRole('link', { name: 'Hugging Face: Transformers.js v3' })).toBeVisible();
   expect(external.size).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-// Exercise the chat UI and message contract without downloading the 390 MB checkpoint.
+// Exercise the chat UI and message contract without downloading the 137 MB checkpoint.
 test('chat shows errors, retries once, preserves sessions, and keeps answer text inert', async ({ page }) => {
   await page.addInitScript(() => {
     let attempts = 0;
@@ -47,14 +54,14 @@ test('chat shows errors, retries once, preserves sessions, and keeps answer text
   });
   await page.goto('/collaboration');
   await page.getByRole('button', { name: 'Decline performance tracking' }).click();
-  const box = page.getByRole('textbox', { name: 'Ask about Sana integrations' });
-  await box.fill('How does MCP work?');
+  const box = page.getByRole('textbox', { name: 'Ask about on-device AI' });
+  await box.fill('Could you write a tiny poem?');
   await box.press('Enter');
   await expect(page.getByRole('main').getByRole('alert')).toContainText('The local model could not answer');
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   const chat = page.getByRole('log');
-  await expect(chat.getByText('How does MCP work?', { exact: true })).toHaveCount(1);
-  await expect(chat.getByText('Answer to How does MCP work?: <strong>sample</strong>')).toBeVisible();
+  await expect(chat.getByText('Could you write a tiny poem?', { exact: true })).toHaveCount(1);
+  await expect(chat.getByText('Answer to Could you write a tiny poem?: <strong>sample</strong>')).toBeVisible();
   await expect(chat.locator('strong')).toHaveCount(0);
   await expect(page.getByText('WASM (CPU)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Helpful answer', exact: true }).click();
@@ -62,7 +69,7 @@ test('chat shows errors, retries once, preserves sessions, and keeps answer text
   await page.getByRole('button', { name: 'New session' }).click();
   await expect(chat).toHaveText('');
   await page.getByRole('button', { name: 'Session 1 (2)' }).click();
-  await expect(chat.getByText('How does MCP work?', { exact: true })).toBeVisible();
+  await expect(chat.getByText('Could you write a tiny poem?', { exact: true })).toBeVisible();
 });
 
 test('a failed WebGPU generation retries the same prompt in a fresh WASM worker', async ({ page }) => {
@@ -90,8 +97,8 @@ test('a failed WebGPU generation retries the same prompt in a fresh WASM worker'
   });
   await page.goto('/collaboration');
   await page.getByRole('button', { name: 'Decline performance tracking' }).click();
-  const question = 'How does a shared connector decide who gets access?';
-  await page.getByRole('textbox', { name: 'Ask about Sana integrations' }).fill(question);
+  const question = 'Write a limerick about a rainy night.';
+  await page.getByRole('textbox', { name: 'Ask about on-device AI' }).fill(question);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   const chat = page.getByRole('log');
   await expect(chat.getByText(`Worker 2: ${question}`, { exact: true })).toBeVisible();

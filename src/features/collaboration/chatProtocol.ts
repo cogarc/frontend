@@ -1,4 +1,4 @@
-import type { ChatTurn } from './sanaKnowledge';
+import type { ChatTurn } from './browserChatKnowledge';
 
 export type ChatDevice = 'webgpu' | 'wasm';
 export type GenerateRequest = { id: number; turns: ChatTurn[]; forceWasm: boolean };
