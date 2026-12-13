@@ -35,7 +35,12 @@ export const sanaTopics = [
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
 export function sanaPrompt(turns: ChatTurn[]): { role: 'system' | ChatTurn['role']; content: string }[] {
-  const notes = sanaTopics.map(({ notes }) => notes).join('\n');
+  const notes = [
+    'Private: each user connects an account and its source permissions apply.',
+    'Centralized: a workspace owner sets up one connector, but source permissions still apply per user.',
+    'Shared: an owner chooses the content and its Sana audience. Source permissions are not mirrored. A shared SharePoint folder can be visible in Sana to someone without matching SharePoint access.',
+    'MCP connects a remote tool server. A workspace admin chooses the audience and permitted tools; users authenticate when required. Start with trusted, read-only tools, such as ticket lookup.',
+  ].join('\n');
   return [
     {
       role: 'system',
@@ -47,4 +52,11 @@ export function sanaPrompt(turns: ChatTurn[]): { role: 'system' | ChatTurn['role
       content: content.slice(0, MAX_QUESTION).replaceAll('<|', '‹|'),
     })),
   ];
+}
+
+/** Chat input returns the original turns plus one generated assistant turn. */
+export function assistantReply(generated: string | { role: string; content: string }[] | undefined): string {
+  if (typeof generated === 'string') return generated.trim();
+  const last = generated?.at(-1);
+  return last?.role === 'assistant' ? last.content.trim() : '';
 }

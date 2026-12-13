@@ -1,6 +1,6 @@
 import { env, pipeline, TextStreamer, type TextGenerationPipeline } from '@huggingface/transformers';
 import type { ChatDevice, ChatEvent, GenerateRequest } from './chatProtocol';
-import { MODEL, MODEL_REVISION, sanaPrompt } from './sanaKnowledge';
+import { MODEL, MODEL_REVISION, assistantReply, sanaPrompt } from './sanaKnowledge';
 
 // Use one ORT CPU thread: works on sites without cross-origin isolation.
 env.allowLocalModels = false;
@@ -54,16 +54,16 @@ self.onmessage = async ({ data: { id, turns, forceWasm } }: MessageEvent<Generat
       max_new_tokens: 220,
       do_sample: false,
       repetition_penalty: 1.12,
-      return_full_text: false,
       streamer: new TextStreamer(runtime.tokenizer, {
         skip_prompt: true,
         callback_function: (text) => { if (text) send({ id, type: 'chunk', text }); },
       }),
     });
     const first = output[0];
-    const answer = first && 'generated_text' in first ? first.generated_text : undefined;
-    if (typeof answer !== 'string' || !answer.trim()) throw new Error('Empty model output');
-    send({ id, type: 'answer', text: answer.trim() });
+    const generated = first && 'generated_text' in first ? first.generated_text : undefined;
+    const answer = assistantReply(generated);
+    if (!answer) throw new Error('Empty model output');
+    send({ id, type: 'answer', text: answer });
   } catch {
     // The UI terminates this worker on error. A fallback gets a clean ONNX
     // runtime rather than inheriting a failed WebGPU session or execution queue.
