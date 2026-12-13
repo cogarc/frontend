@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import AppBar from '@/components/layout/AppBar';
 
 // Mock next/navigation
@@ -13,13 +13,14 @@ jest.mock('next/navigation', () => ({
 describe('AppBar', () => {
   it('renders the app title', () => {
     render(<AppBar />);
-    expect(screen.getByText(/CogArc/i)).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('CogArc - Cognitive Architecture Showcase')).toBeInTheDocument();
   });
 
   it('renders navigation items', () => {
     render(<AppBar />);
-    expect(screen.getByText(/Dashboard/i)).toBeInTheDocument();
-    expect(screen.getByText(/Multi-modal/i)).toBeInTheDocument();
-    expect(screen.getByText(/Agentic Systems/i)).toBeInTheDocument();
+    const navigation = within(screen.getByRole('navigation'));
+    for (const name of ['Dashboard', 'Multi-modal', 'Agentic Systems']) {
+      expect(navigation.getByRole('button', { name, exact: true })).toBeInTheDocument();
+    }
   });
 });

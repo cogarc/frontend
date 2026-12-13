@@ -6,20 +6,19 @@ test('homepage loads and displays all features', async ({ page }) => {
   // Check that the main title is visible
   await expect(page.getByRole('heading', { name: /Welcome to CogArc/i })).toBeVisible();
 
-  // Check that all 6 feature cards are present
-  await expect(page.getByText(/Multi-modal Demos/i)).toBeVisible();
-  await expect(page.getByText(/Agentic Systems/i)).toBeVisible();
-  await expect(page.getByText(/Fine-tuning/i)).toBeVisible();
-  await expect(page.getByText(/RAG/i)).toBeVisible();
-  await expect(page.getByText(/Explainability/i)).toBeVisible();
-  await expect(page.getByText(/Human-AI Collaboration/i)).toBeVisible();
+  // Use card headings, not the identically named sidebar entries.
+  const main = page.getByRole('main');
+  for (const name of ['Multi-modal Demos', 'Agentic Systems', 'Fine-tuning', 'RAG', 'Explainability', 'Human-AI Collaboration']) {
+    await expect(main.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
 });
 
 test('navigation works correctly', async ({ page }) => {
   await page.goto('/');
 
-  // Click on Multi-modal link
-  await page.getByText(/Multi-modal/i).click();
-  await expect(page).toHaveURL(/.*multimodal/);
-  await expect(page.getByText(/Multi-modal Demos/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Decline performance tracking' }).click();
+  const link = page.getByRole('main').getByRole('link', { name: 'Explore' }).and(page.locator('a[href="/multimodal"]'));
+  await link.click();
+  await expect(page).toHaveURL(/\/multimodal$/);
+  await expect(page.getByRole('main').getByText('Multi-modal Demos', { exact: true })).toBeVisible();
 });

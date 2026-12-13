@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from '@mui/material/styles';
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import CssBaseline from '@mui/material/CssBaseline';
 import theme from '@/theme/theme';
 import AppBar from '@/components/layout/AppBar';
@@ -21,15 +22,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <ThemeProvider theme={theme}>
-          <CssBaseline />
-          <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-            <AppBar />
-            {children}
-            <Footer />
-          </Box>
-          <ConsentGate />
-        </ThemeProvider>
+        <AppRouterCacheProvider>
+          <ThemeProvider theme={theme}>
+            <CssBaseline />
+            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+              <AppBar />
+              {children}
+              <Footer />
+            </Box>
+            <ConsentGate />
+          </ThemeProvider>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );

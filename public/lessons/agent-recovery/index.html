@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S4Ff7AcE7hxJddyAAjJQTj8sTqDqaNAZVbOeMH5CKg4='; style-src 'sha256-s8qPuvpe/BHqsJa8nb+X+htt7x/odRjpx7E4XhLr01M='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Resume an interrupted agent run | CogArc</title>
+  <style>:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #182339;
+  background: #f4f7fb;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+main { max-inline-size: 49rem; margin-inline: auto; padding: clamp(1rem, 4vw, 2.5rem); }
+header { margin-block-end: 1.35rem; }
+h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.08; max-inline-size: 19ch; margin: .45rem 0 .65rem; }
+h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
+p { margin: 0.45rem 0; }
+.brand { font-weight: 700; color: #30547a; }
+.mode { display: inline-block; color: #14452d; background: #e0f5e8; border: 1px solid #acd9bd; border-radius: .4rem; font-size: .86rem; padding: .22rem .5rem; }
+.lead { font-size: 1.12rem; font-weight: 600; }
+form, .result, details { background: #fff; border: 1px solid #cad6e5; border-radius: .9rem; padding: clamp(.9rem, 3vw, 1.4rem); margin-block: 1rem; }
+fieldset { border: 0; padding: 0; margin: 1.1rem 0; min-inline-size: 0; }
+legend, dt, summary { font-weight: 700; }
+.muted, dt { color: #425570; }
+legend .muted { font-weight: 400; }
+label { display: flex; align-items: flex-start; gap: .65rem; min-block-size: 44px; padding: .52rem .65rem; margin-top: .35rem; border: 1px solid #cad6e5; border-radius: .5rem; cursor: pointer; }
+label:has(input:checked) { background: #eaf2fc; border-color: #416996; }
+input { flex: none; margin: .36rem 0 0; accent-color: #124b83; }
+.controls { display: flex; flex-wrap: wrap; gap: .55rem; }
+button { min-block-size: 44px; border: 1px solid #124b83; border-radius: .5rem; background: #124b83; color: #fff; padding: .55rem .9rem; font: inherit; font-weight: 700; cursor: pointer; }
+.secondary { background: #fff; color: #124b83; }
+:focus-visible { outline: 3px solid #983801; outline-offset: 3px; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; margin: .75rem 0; }
+dl > div { padding: .55rem .65rem; border-radius: .42rem; background: #f1f5f9; overflow-wrap: anywhere; }
+dd { margin: .15rem 0 0; }
+.decision { border-inline-start: 4px solid #124b83; padding-inline-start: .85rem; margin-top: 1rem; }
+#decision-title { font-weight: 750; }
+summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">CogArc / Agentic Systems</p>
+    <p class="mode">Offline simulation · no model or deploy</p>
+    <h1>Resume an interrupted agent run</h1>
+    <p class="lead">A worker crashes. Did the preview happen, or did the worker stop before requesting it?</p>
+    <p>A <strong>checkpoint</strong> is the worker’s bookmark. A <strong>receipt</strong> is confirmation from the service that did the work. A missing bookmark entry is not proof that the action never happened.</p>
+  </header>
+
+  <form id="lab">
+    <h2>Try it</h2>
+    <fieldset>
+      <legend>1. Pick what the worker finds after restarting</legend>
+      <label><input type="radio" name="scenario" value="lost-log" checked><span>The preview succeeded, but the log was lost.</span></label>
+      <label><input type="radio" name="scenario" value="unknown-allowance"><span>No preview exists, and the worker can’t verify its allowance.</span></label>
+      <label><input type="radio" name="scenario" value="ready"><span>No preview exists, and the no-charge allowance is verified.</span></label>
+      <label><input type="radio" name="scenario" value="unknown-target"><span>The worker can’t tell whether the preview service accepted the request.</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. What should it do? <span class="muted">(Optional prediction)</span></legend>
+      <label><input type="radio" name="guess" value="repair-log" ><span>Repair the log without requesting another preview.</span></label>
+      <label><input type="radio" name="guess" value="pause"><span>Pause and verify before trying.</span></label>
+      <label><input type="radio" name="guess" value="request-preview"><span>Request one simulated preview.</span></label>
+    </fieldset>
+    <div class="controls">
+      <button type="submit" id="check">Check the decision</button>
+      <button type="button" id="reset-lesson" class="secondary">Reset</button>
+    </div>
+    <noscript><p>JavaScript is required for the simulation. The explanation still applies: reconcile a receipt before repeating work.</p></noscript>
+  </form>
+
+  <section class="result" aria-labelledby="result-heading">
+    <h2 id="result-heading">The run’s evidence</h2>
+    <dl>
+      <div><dt>Operation</dt><dd id="operation"></dd></div>
+      <div><dt>Target receipt</dt><dd id="target"></dd></div>
+      <div><dt>Run log</dt><dd id="log"></dd></div>
+      <div><dt>Allowance</dt><dd id="allowance"></dd></div>
+      <div><dt>New simulated preview requests</dt><dd id="requests"></dd></div>
+    </dl>
+    <div class="decision" role="status" aria-live="polite" aria-atomic="true">
+      <p id="decision-title">Pick a scenario, then check the decision.</p>
+      <p id="decision-explanation"></p>
+      <p id="prediction"></p>
+    </div>
+  </section>
+
+  <details>
+    <summary>How to verify what you learned</summary>
+    <p>In the first scenario, check twice. The log gets repaired, then stays repaired, with <strong>zero</strong> new requests. In the verified-allowance scenario, check twice: the counter reaches <strong>one</strong>, not two.</p>
+    <p>In a real system, save the operation ID before requesting work. Match its project, environment, revision, and operation ID to a trusted service receipt. If a request might still be in flight, verify its state rather than assuming it failed. Multiple workers would also need a durable, shared claim and provider reconciliation.</p>
+    <p>This exercise uses invented evidence. It does not check a real allowance, write a durable log, or contact a service. Resetting or reloading clears the exercise.</p>
+  </details>
+</main>
+<script>'use strict';
+
+// The lesson never calls a provider. Every receipt and allowance below is a fixture.
+const operation = Object.freeze({
+  id: 'preview-001', project: 'lesson-demo', environment: 'preview', revision: 'example-r1',
+});
+const now = 1000;
+const allowance = Object.freeze({ verified: true, canRun: true, nextEligibleAt: now, noChargeConfirmed: true });
+const scopeKeys = Object.keys(operation);
+const receipt = Object.freeze({ ...operation, status: 'ready', receiptId: 'receipt-001' });
+const examples = Object.freeze({
+  'lost-log': { lookup: { kind: 'found', receipts: [receipt] }, allowance: null },
+  'unknown-allowance': { lookup: { kind: 'absent' }, allowance: null },
+  ready: { lookup: { kind: 'absent' }, allowance },
+  'unknown-target': { lookup: { kind: 'unknown' }, allowance },
+});
+
+function sameOperation(a, b) {
+  return Boolean(a && b && scopeKeys.every((key) =>
+    typeof a[key] === 'string' && a[key].length > 0 && a[key] === b[key]));
+}
+
+function matchesLog(log, target) {
+  return sameOperation(log, target) && log.status === target.status &&
+      log.receiptId === target.receiptId;
+}
+
+function initialState(scenario = 'lost-log') {
+  if (!Object.hasOwn(examples, scenario)) throw new Error('Unknown scenario');
+  return {
+    ...structuredClone(examples[scenario]),
+    intent: { ...operation },
+    time: now,
+    log: null,
+    previewRequests: 0,
+  };
+}
+
+function decide(state) {
+  const { intent, lookup, log, allowance, time } = state;
+  if (!sameOperation(intent, intent)) return 'pause-intent';
+  if (lookup?.kind === 'found') {
+    const found = lookup.receipts;
+    if (!Array.isArray(found) || found.length !== 1 || !sameOperation(intent, found[0]) ||
+        found[0].status !== 'ready' || typeof found[0].receiptId !== 'string' ||
+        !found[0].receiptId.trim()) {
+      return 'pause-receipt';
+    }
+    if (!log) return 'repair-log';
+    return matchesLog(log, found[0]) ? 'already-recorded' : 'pause-receipt';
+  }
+  if (lookup?.kind !== 'absent') return 'pause-target';
+  if (log) return 'pause-receipt'; // A missing receipt and a completed log disagree.
+  if (allowance?.verified !== true || typeof allowance.canRun !== 'boolean' ||
+      !Number.isFinite(allowance.nextEligibleAt) || !Number.isFinite(time)) return 'pause-allowance';
+  if (!allowance.canRun || time < allowance.nextEligibleAt) return 'pause-window';
+  if (allowance.noChargeConfirmed !== true) return 'pause-cost';
+  return 'request-preview';
+}
+
+function step(state) {
+  const decision = decide(state);
+  if (decision === 'repair-log') {
+    return { decision, state: { ...state, log: { ...state.lookup.receipts[0] } } };
+  }
+  if (decision === 'request-preview') {
+    const simulated = { ...state.intent, status: 'ready', receiptId: 'mock-' + state.intent.id };
+    return {
+      decision,
+      state: {
+        ...state,
+        lookup: { kind: 'found', receipts: [simulated] },
+        log: { ...simulated },
+        previewRequests: state.previewRequests + 1,
+      },
+    };
+  }
+  return { decision, state };
+}
+
+const explanations = {
+  'repair-log': ['Repair the log only', 'The receipt matches the intended operation. The worker can record that evidence without asking for another preview.'],
+  'already-recorded': ['Already recorded', 'Both the receipt and the log agree. Checking again did not make a new request.'],
+  'pause-allowance': ['Pause: allowance is unknown', 'The worker confirmed that nothing ran, but cannot verify allowance. It should wait for evidence rather than retry on a guess.'],
+  'pause-window': ['Pause: the allowance window is closed', 'A new calendar day does not override the actual next eligible time.'],
+  'pause-target': ['Pause: target status is unknown', 'A failed status check is different from proof that nothing ran. Check the target before repeating the action.'],
+  'pause-receipt': ['Pause: evidence does not agree', 'The worker needs one ready receipt for this operation, revision, environment, and project. It should not guess which record is right.'],
+  'pause-cost': ['Pause: no-charge operation is unverified', 'Available allowance does not prove that this action cannot incur a charge.'],
+  'pause-intent': ['Pause: the original operation is unclear', 'Recover the operation ID, revision, environment, and project before taking action.'],
+  'request-preview': ['Request one simulated preview', 'The worker confirmed nothing ran, verified the no-charge allowance, and recorded one mock receipt.'],
+};
+
+function mount(doc) {
+  const el = (id) => doc.getElementById(id);
+  const form = el('lab');
+  const selected = (name) => form.querySelector('input[name="' + name + '"]:checked')?.value;
+  let state = initialState(selected('scenario'));
+  const put = (id, value) => { el(id).textContent = value; };
+  function render(decision, guess) {
+    put('operation', state.intent.id + ' / ' + state.intent.revision + ' / ' + state.intent.environment);
+    put('target', state.lookup.kind === 'found' ? 'Ready · ' + state.lookup.receipts[0].receiptId :
+      state.lookup.kind === 'absent' ? 'Confirmed absent' : 'Unknown · no authoritative response');
+    put('log', state.log ? 'Recorded · ' + state.log.receiptId : 'Not recorded');
+    put('allowance', state.allowance ? 'Verified in this scenario' : 'Unverified in this scenario');
+    put('requests', String(state.previewRequests));
+    put('decision-title', decision ? explanations[decision][0] : 'Pick a scenario, then check the decision.');
+    put('decision-explanation', decision ? explanations[decision][1] : '');
+    const key = decision?.startsWith('pause-') ? 'pause' : decision;
+    put('prediction', guess && key && key !== 'already-recorded' ?
+        (guess === key ? 'Your prediction matched.' : 'Compare your prediction with the evidence above.') : '');
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const next = step(state);
+    state = next.state;
+    render(next.decision, selected('guess'));
+  });
+  form.addEventListener('change', (event) => {
+    if (event.target.name !== 'scenario') return;
+    state = initialState(selected('scenario'));
+    for (const input of form.querySelectorAll('input[name="guess"]')) input.checked = false;
+    render();
+  });
+  el('reset-lesson').addEventListener('click', () => {
+    form.reset();
+    state = initialState(selected('scenario'));
+    render();
+    form.querySelector('input[name="scenario"]:checked')?.focus();
+  });
+  render();
+}
+
+if (typeof module === 'object' && module.exports) {
+  module.exports = { initialState, decide, step, mount };
+} else {
+  mount(document);
+}
+</script>
+</body>
+</html>
