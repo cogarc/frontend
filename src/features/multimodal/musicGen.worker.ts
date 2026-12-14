@@ -1,6 +1,6 @@
 import { AutoTokenizer, env, MusicgenForConditionalGeneration } from '@huggingface/transformers';
 import {
-  MUSIC_DTYPES, MUSIC_MAX_PROMPT, MUSIC_MODEL, MUSIC_REVISION, MUSIC_SAMPLE_RATE,
+  MUSIC_CLIP_SAMPLES, MUSIC_CLIP_SECONDS, MUSIC_DTYPES, MUSIC_MAX_PROMPT, MUSIC_MODEL, MUSIC_REVISION, MUSIC_SAMPLE_RATE,
   MUSIC_TOKEN_LIMIT, MUSIC_TOTAL_BYTES, MUSIC_WEIGHT_BYTES, type MusicEvent, type MusicRequest,
 } from './musicGenConfig';
 import { encodeMusicWav } from './musicWav';
@@ -9,7 +9,8 @@ env.allowLocalModels = false;
 env.useBrowserCache = typeof caches !== 'undefined';
 const wasm = env.backends.onnx.wasm;
 if (wasm) {
-  wasm.numThreads = 1; // No SharedArrayBuffer or cross-origin isolation required.
+  // The ordinary site works without cross-origin isolation. Isolated hosts can use more cores.
+  wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   wasm.proxy = false; // We're already in a dedicated worker.
 }
 
@@ -33,6 +34,7 @@ self.onmessage = async ({ data: { id, prompt } }: MessageEvent<MusicRequest>) =>
       send({ type: 'loading', id });
       const loaded = new Map<string, number>();
       let lastPercent = -1;
+      let lastSentAt = 0;
       const token = await AutoTokenizer.from_pretrained(MUSIC_MODEL, { revision: MUSIC_REVISION });
       const model = await MusicgenForConditionalGeneration.from_pretrained(MUSIC_MODEL, {
         revision: MUSIC_REVISION,
@@ -48,8 +50,11 @@ self.onmessage = async ({ data: { id, prompt } }: MessageEvent<MusicRequest>) =>
           } else return;
           const total = [...loaded.values()].reduce((sum, bytes) => sum + bytes, 0);
           const percent = Math.floor(100 * total / MUSIC_TOTAL_BYTES);
-          if (percent === lastPercent) return;
+          const now = performance.now();
+          // Progress can be real even when the displayed integer percentage has not changed.
+          if (percent === lastPercent && now - lastSentAt < 2000) return;
           lastPercent = percent;
+          lastSentAt = now;
           send({ id, type: 'progress', percent });
         },
       });
@@ -57,22 +62,31 @@ self.onmessage = async ({ data: { id, prompt } }: MessageEvent<MusicRequest>) =>
       tokenizer = token;
     }
 
-    send({ id, type: 'generating' });
+    send({ id, type: 'generating', steps: 0 });
+    // The streamer is called once for the initial IDs, then once per generated step.
+    let steps = -1;
     const audio = await runtime.generate({
       ...tokenizer(text),
       max_new_tokens: MUSIC_TOKEN_LIMIT,
       do_sample: true,
       guidance_scale: 1,
+      streamer: {
+        put() {
+          steps++;
+          if (steps > 0 && (steps % 10 === 0 || steps === MUSIC_TOKEN_LIMIT)) {
+            send({ id, type: 'generating', steps });
+          }
+        },
+        end() { send({ id, type: 'decoding' }); },
+      },
     });
     if (!('data' in audio) || !(audio.data instanceof Float32Array) ||
-        audio.data.length < MUSIC_SAMPLE_RATE / 2 ||
-        audio.data.length > MUSIC_SAMPLE_RATE * 3 ||
+        audio.data.length !== MUSIC_CLIP_SAMPLES ||
         audio.data.some((sample) => !Number.isFinite(sample))) {
-      throw new Error('Invalid music samples');
+      throw new Error('MusicGen did not return a complete 30-second clip');
     }
-    const { data } = audio;
-    const wav = encodeMusicWav(data, MUSIC_SAMPLE_RATE);
-    send({ id, type: 'audio', wav, seconds: data.length / MUSIC_SAMPLE_RATE }, [wav]);
+    const wav = encodeMusicWav(audio.data, MUSIC_SAMPLE_RATE);
+    send({ id, type: 'audio', wav, seconds: MUSIC_CLIP_SECONDS }, [wav]);
   } catch {
     // The UI closes a failed worker before another attempt.
     send({ id, type: 'error' });
