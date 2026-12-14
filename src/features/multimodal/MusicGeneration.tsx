@@ -146,11 +146,11 @@ export default function MusicGeneration() {
           slotProps={{ htmlInput: { maxLength: MUSIC_MAX_PROMPT } }}
           value={prompt} onChange={(event) => setPrompt(event.target.value)} disabled={busy} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-          <Button variant="outlined" onClick={() => setPrompt(MUSIC_EXAMPLE)} disabled={busy}>Use an example</Button>
+          <Button type="button" variant="outlined" onClick={() => setPrompt(MUSIC_EXAMPLE)} disabled={busy}>Use an example</Button>
           {busy ? (
-            <Button variant="outlined" onClick={() => { close(); setStatus({ phase: 'stopped' }); }}>Stop</Button>
+            <Button key="stop" type="button" variant="outlined" onClick={() => { close(); setStatus({ phase: 'stopped' }); }}>Stop</Button>
           ) : (
-            <Button type="submit" variant="contained" disabled={!prompt.trim()}>
+            <Button key="generate" type="submit" variant="contained" disabled={!prompt.trim()}>
               {ready ? 'Generate another 30-second clip' : 'Download model and generate'}
             </Button>
           )}
