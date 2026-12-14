@@ -3,30 +3,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, LinearProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import {
-  MUSIC_DOWNLOAD_MB, MUSIC_EXAMPLE, MUSIC_MAX_PROMPT, MUSIC_MODEL, type MusicEvent, type MusicRequest,
+  MUSIC_CLIP_SECONDS, MUSIC_DOWNLOAD_MB, MUSIC_EXAMPLE, MUSIC_MAX_PROMPT, MUSIC_MODEL,
+  MUSIC_TOKEN_LIMIT, musicPhaseTimeout, type MusicEvent, type MusicPhase, type MusicRequest,
 } from './musicGenConfig';
 
 type Status =
   | { phase: 'idle' }
   | { phase: 'loading'; percent?: number }
-  | { phase: 'generating' }
+  | { phase: 'generating'; percent: number }
+  | { phase: 'decoding' }
   | { phase: 'stopped' }
   | { phase: 'error'; text: string };
 
-const TIME_LIMIT_MS = 6 * 60 * 1000;
+const STALLED: Record<MusicPhase, string> = {
+  loading: 'MusicGen stopped loading. Check your connection and try again.',
+  generating: 'MusicGen stopped making progress. Keep this tab open and try again on a faster desktop.',
+  decoding: 'MusicGen could not finish preparing the WAV. Try again on a desktop with more available memory.',
+};
 
 export default function MusicGeneration() {
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState<Status>({ phase: 'idle' });
   const [clip, setClip] = useState<{ url: string; seconds: number } | null>(null);
   const worker = useRef<Worker | null>(null);
-  const pending = useRef<{ id: number; timeout: number } | null>(null);
+  const pending = useRef<{ id: number; phase: MusicPhase; started: number; timeout?: number } | null>(null);
   const nextId = useRef(0);
-  const busy = status.phase === 'loading' || status.phase === 'generating';
+  const busy = status.phase === 'loading' || status.phase === 'generating' || status.phase === 'decoding';
   const ready = status.phase === 'idle' && clip !== null;
 
   function clearPending() {
-    if (pending.current) window.clearTimeout(pending.current.timeout);
+    window.clearTimeout(pending.current?.timeout);
     pending.current = null;
   }
 
@@ -37,7 +43,7 @@ export default function MusicGeneration() {
   }
 
   useEffect(() => () => {
-    if (pending.current) window.clearTimeout(pending.current.timeout);
+    window.clearTimeout(pending.current?.timeout);
     pending.current = null;
     worker.current?.terminate();
     worker.current = null;
@@ -54,16 +60,29 @@ export default function MusicGeneration() {
     setStatus({ phase: 'error', text });
   }
 
+  function armWatchdog(id: number, phase: MusicPhase) {
+    const run = pending.current;
+    if (!run || run.id !== id) return;
+    window.clearTimeout(run.timeout);
+    const now = performance.now();
+    if (run.phase !== phase) {
+      run.phase = phase;
+      run.started = now;
+    }
+    run.timeout = window.setTimeout(() => {
+      if (pending.current?.id === id && pending.current.phase === phase) fail(STALLED[phase]);
+    }, musicPhaseTimeout(phase, now - run.started));
+  }
+
   function generate() {
     const text = prompt.trim();
     if (!text || pending.current) return;
     const id = ++nextId.current;
     const alreadyLoaded = Boolean(worker.current);
-    setStatus({ phase: alreadyLoaded ? 'generating' : 'loading' });
-    pending.current = {
-      id,
-      timeout: window.setTimeout(() => fail('MusicGen timed out. Try again on Wi-Fi or on a faster computer.'), TIME_LIMIT_MS),
-    };
+    const phase = alreadyLoaded ? 'generating' : 'loading';
+    setStatus(phase === 'generating' ? { phase, percent: 0 } : { phase });
+    pending.current = { id, phase, started: performance.now() };
+    armWatchdog(id, phase);
 
     try {
       if (!worker.current) {
@@ -73,13 +92,20 @@ export default function MusicGeneration() {
           if (worker.current !== instance || pending.current?.id !== data.id) return;
           switch (data.type) {
             case 'loading':
+              armWatchdog(id, 'loading');
               setStatus({ phase: 'loading' });
               break;
             case 'progress':
+              armWatchdog(id, 'loading');
               setStatus({ phase: 'loading', percent: data.percent });
               break;
             case 'generating':
-              setStatus({ phase: 'generating' });
+              armWatchdog(id, 'generating');
+              setStatus({ phase: 'generating', percent: Math.floor(100 * data.steps / MUSIC_TOKEN_LIMIT) });
+              break;
+            case 'decoding':
+              armWatchdog(id, 'decoding');
+              setStatus({ phase: 'decoding' });
               break;
             case 'audio': {
               clearPending();
@@ -106,13 +132,13 @@ export default function MusicGeneration() {
       <Box>
         <Typography variant="h6" component="h2">Make music with MusicGen</Typography>
         <Typography variant="body2" color="text.secondary">
-          Describe a sound or style to make a short instrumental clip, about two seconds long.
+          Describe a sound or style to make a {MUSIC_CLIP_SECONDS}-second instrumental clip.
           MusicGen runs in your browser on the CPU. Your prompt and clip aren’t sent to a server.
         </Typography>
       </Box>
       <Alert severity="info">
         First generation downloads about {MUSIC_DOWNLOAD_MB} MB of model weights from Hugging Face.
-        Wi-Fi and a desktop browser are recommended. Phones may be slow or run out of memory.
+        Use a desktop browser and keep this tab open. Generating a full clip on the CPU can take many minutes. Phones may run out of memory.
       </Alert>
       <Stack component="form" spacing={1.5} onSubmit={(event) => { event.preventDefault(); generate(); }}>
         <TextField fullWidth multiline minRows={2} maxRows={4} label="Describe your music"
@@ -125,7 +151,7 @@ export default function MusicGeneration() {
             <Button variant="outlined" onClick={() => { close(); setStatus({ phase: 'stopped' }); }}>Stop</Button>
           ) : (
             <Button type="submit" variant="contained" disabled={!prompt.trim()}>
-              {ready ? 'Generate another clip' : 'Download model and generate'}
+              {ready ? 'Generate another 30-second clip' : 'Download model and generate'}
             </Button>
           )}
         </Stack>
@@ -142,7 +168,18 @@ export default function MusicGeneration() {
               variant={status.percent === undefined ? 'indeterminate' : 'determinate'} value={status.percent} />
           </>
         )}
-        {status.phase === 'generating' && <Typography variant="body2">Generating music locally…</Typography>}
+        {status.phase === 'generating' && (
+          <>
+            <Typography variant="body2">Generating music locally: {status.percent}%</Typography>
+            <LinearProgress aria-label="MusicGen audio generation" variant="determinate" value={status.percent} />
+          </>
+        )}
+        {status.phase === 'decoding' && (
+          <>
+            <Typography variant="body2">Preparing your 30-second WAV…</Typography>
+            <LinearProgress aria-label="Preparing the MusicGen WAV" />
+          </>
+        )}
         {status.phase === 'stopped' && <Typography variant="body2">Stopped. You can start again when ready.</Typography>}
       </Box>
       {status.phase === 'error' && <Alert severity="warning">{status.text}</Alert>}
