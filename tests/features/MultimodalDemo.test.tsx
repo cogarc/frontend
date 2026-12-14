@@ -2,6 +2,9 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import MultimodalDemo from '@/features/multimodal/MultimodalDemo';
 
+// Jest does not bundle import.meta.url workers. Playwright exercises the audio tab.
+jest.mock('@/features/multimodal/MusicGeneration', () => function MockMusicGeneration() { return <div>MusicGen panel</div>; });
+
 describe('MultimodalDemo', () => {
   it('renders the component', () => {
     render(<MultimodalDemo />);
