@@ -32,7 +32,7 @@ self.onmessage = async ({data}: MessageEvent<{id:number,text:string,context:Inte
     ],{tokenize:false,add_generation_prompt:true});
     if(typeof prompt!=='string') throw new Error('Invalid template');
     const generationStart=performance.now();
-    const output=await pipe(prompt,{max_new_tokens:65,do_sample:false,return_full_text:false});
+    const output=await pipe(prompt,{max_new_tokens:48,do_sample:false,return_full_text:false});
     const first=output[0];
     if(!first || !('generated_text' in first) || typeof first.generated_text!=='string') throw new Error('Missing intent');
     send({type:'answer',device,raw:first.generated_text,elapsedMs:performance.now()-started,generationMs:performance.now()-generationStart});

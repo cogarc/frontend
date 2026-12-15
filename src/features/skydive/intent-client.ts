@@ -50,7 +50,7 @@ export function createIntentWorker(onProgress: (progress: IntentProgress) => voi
             finish(rules());return;
           }
           if(data.type==='loading'||data.type==='progress'||data.type==='generating'){
-            if(data.type==='generating'){clearTimeout(timer);timer=setTimeout(()=>finish(rules(),false),30_000);}
+            if(data.type==='generating'){clearTimeout(timer);timer=setTimeout(()=>finish(rules(),false),90_000);}
             if(data.type==='loading'){clearTimeout(timer);timer=setTimeout(()=>finish(rules(),false),180_000);}
             onProgress(data);
           }

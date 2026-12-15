@@ -229,7 +229,7 @@ export function SkydiveChat({ enabled }: { enabled: boolean }) {
         <FormControlLabel control={<Switch checked={modelOn} onChange={toggle} disabled={working} />} label="Use the local AI model" />
         <Button onClick={reset}>Reset chat</Button>
       </Stack>
-      <Typography variant="body2" color="text.secondary">Rules mode needs no model download. Opt in to use SmolLM2 360M in this browser (WebGPU, then WASM); the first request downloads model files from Hugging Face. Use demo inputs only.</Typography>
+      <Typography variant="body2" color="text.secondary">Rules mode needs no model download. Opt in to use SmolLM2 360M in this browser (WebGPU, then WASM); the first request downloads about 388 MB of model weights from Hugging Face. Rules mode is the faster choice on a phone. Use demo inputs only.</Typography>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         {suggestions.map(s => <Chip key={s} label={s} onClick={() => void submit(s)} disabled={working} variant="outlined" sx={{maxWidth:'100%',height:'auto',py:0.5,'& .MuiChip-label':{whiteSpace:'normal'}}} />)}
       </Stack>
