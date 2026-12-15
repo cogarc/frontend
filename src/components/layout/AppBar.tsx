@@ -23,6 +23,7 @@ import SmartToyIcon from '@mui/icons-material/SmartToy';
 import TuneIcon from '@mui/icons-material/Tune';
 import SearchIcon from '@mui/icons-material/Search';
 import PsychologyIcon from '@mui/icons-material/Psychology';
+import WidgetsIcon from '@mui/icons-material/Widgets';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
@@ -42,6 +43,7 @@ const navItems: NavItem[] = [
   { label: 'Fine-tuning', path: '/finetuning', icon: <TuneIcon /> },
   { label: 'RAG', path: '/rag', icon: <SearchIcon /> },
   { label: 'Explainability', path: '/explainability', icon: <PsychologyIcon /> },
+  { label: 'Skydive MCP', path: '/skydive', icon: <WidgetsIcon /> },
   { label: 'Collaboration', path: '/collaboration', icon: <HandshakeIcon /> },
 ];
 

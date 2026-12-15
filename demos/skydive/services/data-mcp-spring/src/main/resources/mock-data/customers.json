@@ -1,0 +1,27 @@
+[
+  {
+    "customerId": "C001",
+    "name": "Alex Morgan",
+    "email": "customer-1@example.invalid"
+  },
+  {
+    "customerId": "C002",
+    "name": "Jules Patel",
+    "email": "customer-2@example.invalid"
+  },
+  {
+    "customerId": "C003",
+    "name": "Jordan Lee",
+    "email": "customer-3@example.invalid"
+  },
+  {
+    "customerId": "C004",
+    "name": "Morgan Rivera",
+    "email": "customer-4@example.invalid"
+  },
+  {
+    "customerId": "C005",
+    "name": "Sam Garcia",
+    "email": "customer-5@example.invalid"
+  }
+]

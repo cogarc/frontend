@@ -1,0 +1,8 @@
+:root{font-family:system-ui,sans-serif;color-scheme:light dark;color:#182235;background:#f7f9fe}
+body{margin:0} main{padding:.85rem} h1{font-size:1.2rem;margin:0 0 .75rem} h2{font-size:1rem} p{line-height:1.5}
+button,select{font:inherit;padding:.35rem .65rem;border:1px solid #727c91;border-radius:.45rem;background:#fff;color:#182235}
+button{cursor:pointer} button:focus-visible,select:focus-visible{outline:3px solid #4f74ef;outline-offset:2px}.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.scroll{overflow-x:auto;margin-top:.5rem} table{border-collapse:collapse;width:100%;text-align:left} th,td{padding:.4rem;border-bottom:1px solid #a8b2c6}
+th{font-size:.85rem} td{font-size:.9rem} td:first-child{white-space:nowrap} dt{font-weight:600} dd{margin:0 0 .55rem}.chart{list-style:none;padding:0}
+.chart li{display:grid;grid-template-columns:minmax(4rem,auto) minmax(2rem,1fr) auto;gap:.5rem;align-items:center;margin:.5rem 0}.chart meter{width:100%}
+@media(prefers-color-scheme:dark){:root{background:#141c29;color:#eef3ff}button,select{background:#23334a;color:#eef3ff}}
