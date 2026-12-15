@@ -33,6 +33,15 @@ test('real MCP servers, sortable real components, context, selection, charts and
   await page.getByRole('button',{name:'Open its actions'}).click();
   await page.getByRole('region',{name:'Order actions'}).getByRole('button',{name:'View product'}).click();
   await expect(page.frameLocator('iframe[title="Product Card"]').getByText('AirPods Pro',{exact:true})).toBeVisible();
+  await orders.getByRole('cell',{name:'#10002',exact:true}).evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  });
+  await page.getByRole('region',{name:'Order actions',exact:true}).getByRole('button',{name:'View order',exact:true}).click();
+  await expect(page.frameLocator('iframe[title="Order Details"]').last().getByText(/Order #10002/)).toBeVisible();
   await say(page,'What can you help me with?');
   await expect(page.getByRole('log').getByText('Compact Orders',{exact:true})).toBeVisible();
   await say(page,'Show compact orders');

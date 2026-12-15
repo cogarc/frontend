@@ -186,7 +186,7 @@ export function SkydiveChat({ enabled }: { enabled: boolean }) {
 
   const onEvent = useCallback((event: ComponentEvent, result: ComponentResult) => {
     if (event.type === 'VISIBLE_ORDERS' && latestList.current === result.trace.requestId) context.current.visibleOrders = event.orderIds;
-    if (event.type === 'SELECT_ORDER') { setSelected(event.orderId); inputRef.current?.focus(); }
+    if (event.type === 'SELECT_ORDER') setSelected(event.orderId);
     if (event.type !== 'ACTION') return;
     if (event.orderId) act({action:event.action,orderId:event.orderId});
     else if (event.action === 'VIEW_PRODUCT' && event.productId) void submit(`View product ${event.productId}`,{intent:'VIEW_PRODUCT',productId:event.productId});

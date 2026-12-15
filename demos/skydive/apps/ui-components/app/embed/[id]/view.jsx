@@ -59,12 +59,24 @@ export default function Embed({id,instanceId,origin}){
     window.parent.postMessage({channel,type:"VISIBLE_ORDERS",instanceId,orderIds:list.map(o=>o.orderId)},origin);
   },[props,sort,instanceId,origin]);
 
-  function selection(){
-    const match=window.getSelection()?.toString().trim().match(/^#?(\d{5})$/);
-    if(match&&(orders?.some(o=>o.orderId===match[1])||props?.orderId===match[1]))send("SELECT_ORDER",{orderId:match[1]});
-  }
+  useEffect(()=>{
+    if(!props)return;
+    let previous;
+    function reportSelection(){
+      const match=window.getSelection()?.toString().trim().match(/^#?(\d{5})$/);
+      const orderId=match?.[1];
+      if(orderId===previous)return;
+      previous=orderId;
+      if(orderId&&(props.orderId===orderId||props.orders?.some(o=>o.orderId===orderId))){
+        window.parent.postMessage({channel,type:"SELECT_ORDER",instanceId,orderId},origin);
+      }
+    }
+    // Native touch text handles do not reliably emit pointerup on the component.
+    document.addEventListener("selectionchange",reportSelection);
+    return()=>document.removeEventListener("selectionchange",reportSelection);
+  },[props,instanceId,origin]);
 
-  return <main onPointerUp={selection} onKeyUp={selection}>
+  return <main>
     <h1>{labels[id]}</h1>
     {error?<p role="alert">The chat host has not supplied valid component data.</p>:!props?<p role="status">Waiting for component data…</p>:
       orders?<><label>Sort orders <select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recent first</option><option value="expensive">Highest amount</option><option value="cheapest">Lowest amount</option></select></label>{orders.length?
