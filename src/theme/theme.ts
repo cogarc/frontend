@@ -6,17 +6,17 @@ const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#1976d2',
-      light: '#42a5f5',
-      dark: '#1565c0',
+      main: '#3157a4',
+      light: '#6a82bf',
+      dark: '#203a73',
     },
     secondary: {
-      main: '#9c27b0',
-      light: '#ba68c8',
-      dark: '#7b1fa2',
+      main: '#007e75',
+      light: '#4eafa4',
+      dark: '#005d58',
     },
     background: {
-      default: '#f5f5f5',
+      default: '#f3f6fb',
       paper: '#ffffff',
     },
   },
