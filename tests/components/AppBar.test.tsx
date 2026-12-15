@@ -19,8 +19,8 @@ describe('AppBar', () => {
   it('renders navigation items', () => {
     render(<AppBar />);
     const navigation = within(screen.getByRole('navigation'));
-    for (const name of ['Dashboard', 'Multi-modal', 'Agentic Systems']) {
-      expect(navigation.getByRole('button', { name, exact: true })).toBeInTheDocument();
+    for (const name of ['Dashboard', 'Multi-modal', 'Agentic Systems', 'Skydive MCP']) {
+      expect(navigation.getByRole('button', { name: new RegExp('^' + name + '$') })).toBeInTheDocument();
     }
   });
 });

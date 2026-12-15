@@ -1,0 +1,48 @@
+name: cogarc-skydive
+services:
+  chat-shell:
+    build:
+      context: .
+      dockerfile: Dockerfile.skydive
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      SKYDIVE_ENABLE_MCP: "1"
+      SKYDIVE_HOST_ORIGIN: http://localhost:3000
+      SKYDIVE_UI_MCP_URL: http://ui-mcp-python:8000/mcp
+      SKYDIVE_DATA_MCP_URL: http://data-mcp-spring:8080/mcp
+      SKYDIVE_COMPONENT_ORIGIN: http://localhost:3001
+    depends_on:
+      ui-mcp-python: { condition: service_healthy }
+      data-mcp-spring: { condition: service_healthy }
+      ui-components: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/skydive/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  ui-components:
+    build: ./demos/skydive/apps/ui-components
+    ports: ["127.0.0.1:3001:3001"]
+    environment:
+      SKYDIVE_HOST_ORIGIN: http://localhost:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  ui-mcp-python:
+    build: ./demos/skydive/services/ui-mcp-python
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  data-mcp-spring:
+    build: ./demos/skydive/services/data-mcp-spring
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "bash", "-ec", 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3; read -r status <&3; [[ "$$status" == *" 200 "* ]]']
+      interval: 5s
+      timeout: 3s
+      retries: 30

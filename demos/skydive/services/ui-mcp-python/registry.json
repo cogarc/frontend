@@ -1,0 +1,259 @@
+[
+  {
+    "id": "order-list",
+    "name": "Order List",
+    "description": "Recent purchases and their status.",
+    "version": "1.0.0",
+    "resourceUri": "ui://orders/list",
+    "embedPath": "/embed/order-list",
+    "intents": [
+      "LIST_ORDERS"
+    ],
+    "dataTool": "get_orders",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PROCESSING",
+            "IN_TRANSIT",
+            "DELIVERED",
+            "DELAYED",
+            "CANCELLED",
+            "SHIPPED",
+            "OUT_FOR_DELIVERY"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "actions": [
+      "VIEW_ORDER",
+      "TRACK_ORDER",
+      "VIEW_PRODUCT",
+      "ASK_AI"
+    ],
+    "uiTool": "show_order_list"
+  },
+  {
+    "id": "order-details",
+    "name": "Order Details",
+    "description": "Details for one order.",
+    "version": "1.0.0",
+    "resourceUri": "ui://orders/details",
+    "embedPath": "/embed/order-details",
+    "intents": [
+      "VIEW_ORDER"
+    ],
+    "dataTool": "get_order",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        }
+      },
+      "required": [
+        "orderId"
+      ],
+      "additionalProperties": false
+    },
+    "actions": [
+      "TRACK_ORDER",
+      "VIEW_PRODUCT",
+      "ASK_AI"
+    ],
+    "uiTool": "show_order_details"
+  },
+  {
+    "id": "shipment-tracker",
+    "name": "Shipment Tracker",
+    "description": "Delivery progress and estimated arrival.",
+    "version": "1.0.0",
+    "resourceUri": "ui://shipments/tracker",
+    "embedPath": "/embed/shipment-tracker",
+    "intents": [
+      "TRACK_ORDER",
+      "GET_DELIVERY_STATUS"
+    ],
+    "dataTool": "get_shipment",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        }
+      },
+      "required": [
+        "orderId"
+      ],
+      "additionalProperties": false
+    },
+    "actions": [
+      "VIEW_ORDER",
+      "REFRESH_TRACKING",
+      "ASK_AI"
+    ],
+    "uiTool": "show_shipment_tracker"
+  },
+  {
+    "id": "spending-chart",
+    "name": "Spending Chart",
+    "description": "Monthly purchase totals.",
+    "version": "1.0.0",
+    "resourceUri": "ui://analytics/spending",
+    "embedPath": "/embed/spending-chart",
+    "intents": [
+      "SHOW_SPENDING"
+    ],
+    "dataTool": "get_spending_summary",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "months": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "from": {
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "actions": [
+      "ASK_AI"
+    ],
+    "uiTool": "show_spending_chart"
+  },
+  {
+    "id": "product-card",
+    "name": "Product Card",
+    "description": "Read-only product details.",
+    "version": "1.0.0",
+    "resourceUri": "ui://products/details",
+    "embedPath": "/embed/product-card",
+    "intents": [
+      "VIEW_PRODUCT"
+    ],
+    "dataTool": "get_product",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        }
+      },
+      "required": [
+        "productId"
+      ],
+      "additionalProperties": false
+    },
+    "actions": [
+      "ASK_AI"
+    ],
+    "uiTool": "show_product_card"
+  },
+  {
+    "id": "customer-profile",
+    "name": "Customer Profile",
+    "description": "Current demo customer profile.",
+    "version": "1.0.0",
+    "resourceUri": "ui://customers/profile",
+    "embedPath": "/embed/customer-profile",
+    "intents": [
+      "VIEW_PROFILE"
+    ],
+    "dataTool": "get_customer_profile",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "actions": [
+      "ASK_AI"
+    ],
+    "uiTool": "show_customer_profile"
+  },
+  {
+    "id": "product-comparison",
+    "name": "Product Comparison",
+    "description": "Compare matching catalog products.",
+    "version": "1.0.0",
+    "resourceUri": "ui://products/comparison",
+    "embedPath": "/embed/product-comparison",
+    "intents": [
+      "COMPARE_PRODUCTS"
+    ],
+    "dataTool": "search_products",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "actions": [
+      "VIEW_PRODUCT",
+      "ASK_AI"
+    ],
+    "uiTool": "show_product_comparison"
+  },
+  {
+    "id": "order-list-compact",
+    "name": "Compact Orders",
+    "description": "A compact recent orders view.",
+    "version": "1.0.0",
+    "resourceUri": "ui://orders/compact",
+    "embedPath": "/embed/order-list-compact",
+    "intents": [
+      "LIST_COMPACT_ORDERS"
+    ],
+    "dataTool": "get_orders",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PROCESSING",
+            "IN_TRANSIT",
+            "DELIVERED",
+            "DELAYED",
+            "CANCELLED",
+            "SHIPPED",
+            "OUT_FOR_DELIVERY"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "actions": [
+      "VIEW_ORDER",
+      "TRACK_ORDER",
+      "VIEW_PRODUCT",
+      "ASK_AI"
+    ],
+    "uiTool": "show_order_list_compact"
+  }
+]

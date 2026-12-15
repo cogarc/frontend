@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Skydive local outputs
+/test-results/
+/playwright-report/
+/demos/skydive/**/.venv/
+/demos/skydive/**/__pycache__/
+/demos/skydive/**/.pytest_cache/
+/demos/skydive/**/target/

@@ -91,3 +91,7 @@ This application is configured for deployment on Vercel. See [docs/vercel-deploy
 ## License
 
 Private - CogArc Organization
+
+## Skydive MCP
+
+The Skydive entry in the left navigation opens the conversational UI capability. See the [local walkthrough and architecture](docs/skydive.md) to run the four-app demo and reproduce the mock retail scenarios.

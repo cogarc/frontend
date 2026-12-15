@@ -1,0 +1,122 @@
+[
+  {
+    "productId": "P001",
+    "name": "MacBook Pro",
+    "price": 1899,
+    "description": "Fictional retail catalog item: MacBook Pro."
+  },
+  {
+    "productId": "P002",
+    "name": "AirPods Pro",
+    "price": 249,
+    "description": "Fictional retail catalog item: AirPods Pro."
+  },
+  {
+    "productId": "P003",
+    "name": "Apple Watch",
+    "price": 399,
+    "description": "Fictional retail catalog item: Apple Watch."
+  },
+  {
+    "productId": "P004",
+    "name": "Trail Backpack",
+    "price": 59,
+    "description": "Fictional retail catalog item: Trail Backpack."
+  },
+  {
+    "productId": "P005",
+    "name": "Desk Lamp",
+    "price": 69,
+    "description": "Fictional retail catalog item: Desk Lamp."
+  },
+  {
+    "productId": "P006",
+    "name": "USB-C Dock",
+    "price": 79,
+    "description": "Fictional retail catalog item: USB-C Dock."
+  },
+  {
+    "productId": "P007",
+    "name": "Mechanical Keyboard",
+    "price": 89,
+    "description": "Fictional retail catalog item: Mechanical Keyboard."
+  },
+  {
+    "productId": "P008",
+    "name": "Wireless Mouse",
+    "price": 99,
+    "description": "Fictional retail catalog item: Wireless Mouse."
+  },
+  {
+    "productId": "P009",
+    "name": "Yoga Mat",
+    "price": 109,
+    "description": "Fictional retail catalog item: Yoga Mat."
+  },
+  {
+    "productId": "P010",
+    "name": "Running Shoes",
+    "price": 119,
+    "description": "Fictional retail catalog item: Running Shoes."
+  },
+  {
+    "productId": "P011",
+    "name": "Pour-over Kit",
+    "price": 129,
+    "description": "Fictional retail catalog item: Pour-over Kit."
+  },
+  {
+    "productId": "P012",
+    "name": "Insulated Bottle",
+    "price": 139,
+    "description": "Fictional retail catalog item: Insulated Bottle."
+  },
+  {
+    "productId": "P013",
+    "name": "Bike Helmet",
+    "price": 149,
+    "description": "Fictional retail catalog item: Bike Helmet."
+  },
+  {
+    "productId": "P014",
+    "name": "Rain Jacket",
+    "price": 159,
+    "description": "Fictional retail catalog item: Rain Jacket."
+  },
+  {
+    "productId": "P015",
+    "name": "Travel Mug",
+    "price": 169,
+    "description": "Fictional retail catalog item: Travel Mug."
+  },
+  {
+    "productId": "P016",
+    "name": "Desktop Monitor",
+    "price": 179,
+    "description": "Fictional retail catalog item: Desktop Monitor."
+  },
+  {
+    "productId": "P017",
+    "name": "Drawing Tablet",
+    "price": 189,
+    "description": "Fictional retail catalog item: Drawing Tablet."
+  },
+  {
+    "productId": "P018",
+    "name": "Portable Speaker",
+    "price": 199,
+    "description": "Fictional retail catalog item: Portable Speaker."
+  },
+  {
+    "productId": "P019",
+    "name": "Notebook",
+    "price": 209,
+    "description": "Fictional retail catalog item: Notebook."
+  },
+  {
+    "productId": "P020",
+    "name": "Travel Adapter",
+    "price": 219,
+    "description": "Fictional retail catalog item: Travel Adapter."
+  }
+]

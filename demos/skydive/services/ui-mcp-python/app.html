@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CogArc MCP component</title>
+<style>
+:root { color-scheme:light dark; font:1rem system-ui }
+body { padding:1rem; margin:0 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere }
+</style>
+<main>
+<h1>__TITLE__</h1>
+<p>__DESCRIPTION__</p>
+<pre id="result" role="status">Waiting for the host…</pre>
+</main>
+<script>
+(() => {
+  const version = "2026-01-26";
+  let parentOrigin;
+  const send = (data, targetOrigin = "*") => parent.postMessage({jsonrpc: "2.0", ...data}, targetOrigin);
+  if (parent === window) return;
+  addEventListener("message", ({source, origin, data}) => {
+    if (source !== parent || data?.jsonrpc !== "2.0") return;
+    if (parentOrigin === undefined && data.id === 1 && data.result?.protocolVersion === version) {
+      parentOrigin = origin;
+      send({method: "ui/notifications/initialized"}, origin === "null" ? "*" : origin);
+      return;
+    }
+    if (parentOrigin === undefined || origin !== parentOrigin) return;
+    if (data.method === "ui/resource-teardown" && typeof data.id !== "undefined") {
+      send({id: data.id, result: {}}, origin === "null" ? "*" : origin);
+      return;
+    }
+    if (data.method !== "ui/notifications/tool-result") return;
+    const result = data.params?.isError ? "The tool could not complete." :
+      data.params?.structuredContent ?? data.params?.content?.find(item => item.type === "text")?.text;
+    if (result !== undefined) {
+      document.getElementById("result").textContent =
+        (typeof result === "string" ? result : JSON.stringify(result, null, 2)).slice(0, 20000);
+    }
+  });
+  send({id: 1, method: "ui/initialize", params: {
+    appInfo: {name: "CogArc component", version: "1.0.0"},
+    appCapabilities: {},
+    protocolVersion: version,
+  }});
+})();
+</script>
+</html>

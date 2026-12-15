@@ -1,0 +1,22 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: skydive-data-mcp
+  ai:
+    mcp:
+      server:
+        name: retail-data-server
+        version: 1.0.0
+        protocol: STREAMABLE
+        type: SYNC
+        streamable-http:
+          mcp-endpoint: /mcp
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+skydive:
+  demo-customer: ${SKYDIVE_DEMO_CUSTOMER:C001}
