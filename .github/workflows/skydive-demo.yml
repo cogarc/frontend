@@ -32,10 +32,11 @@ jobs:
         working-directory: demos/skydive/services/data-mcp-spring
       - run: npm ci --no-audit --no-fund && npm test
         working-directory: demos/skydive/apps/ui-components
-      - run: docker compose -f compose.skydive.yml up --build -d --wait
+      - run: docker compose -p cogarc-skydive -f compose.skydive.yml config --quiet
+      - run: docker compose -p cogarc-skydive -f compose.skydive.yml up --build -d --wait
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c demos/skydive/playwright.config.ts
       - if: failure()
-        run: docker compose -f compose.skydive.yml logs --no-color --tail=120
+        run: docker compose -p cogarc-skydive -f compose.skydive.yml logs --no-color --tail=120
       - if: always()
-        run: docker compose -f compose.skydive.yml down --volumes
+        run: docker compose -p cogarc-skydive -f compose.skydive.yml down --volumes

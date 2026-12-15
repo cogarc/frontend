@@ -7,10 +7,13 @@ Skydive turns a retail chat request into an interactive component, without havin
 Install Docker Desktop with Compose v2 and start it. From this frontend checkout:
 
 ```sh
-docker compose -f compose.skydive.yml up --build
+docker compose -p cogarc-skydive -f compose.skydive.yml config --quiet
+docker compose -p cogarc-skydive -f compose.skydive.yml up --build
 ```
 
-Visit **http://localhost:3000/skydive** (use `localhost`, not `127.0.0.1`, for the configured browser origin). No keys, databases, or paid LLM account are required. Initial package/image downloads need internet. Rules mode has no model download after setup. Use Ctrl+C and `docker compose -f compose.skydive.yml down` to stop. If a port is occupied, stop the conflicting process or coordinate the host origin and enabled service ports before restarting.
+If you see `(root) Additional property name is not allowed`, pull the latest PR branch and rerun the commands above. Older revisions used a top-level `name:` that some Compose versions reject. The updated file lets `-p` set the project name instead. If `config` still fails on the latest branch, check `docker compose version` and update Docker Desktop.
+
+Visit **http://localhost:3000/skydive** (use `localhost`, not `127.0.0.1`, for the configured browser origin). No keys, databases, or paid LLM account are required. Initial package/image downloads need internet. Rules mode has no model download after setup. Use Ctrl+C and `docker compose -p cogarc-skydive -f compose.skydive.yml down` to stop. If a port is occupied, stop the conflicting process or coordinate the host origin and enabled service ports before restarting.
 
 | App | Local health | Role |
 |---|---|---|
